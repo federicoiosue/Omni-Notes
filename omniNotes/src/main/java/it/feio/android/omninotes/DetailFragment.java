@@ -2024,10 +2024,9 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   }
 
   private void removeAllAttachments() {
-    noteTmp.setAttachmentsList(new ArrayList<>());
-    mAttachmentAdapter = new AttachmentAdapter(mainActivity, new ArrayList<>());
-    mGridView.invalidateViews();
-    mGridView.setAdapter(mAttachmentAdapter);
+    noteTmp.getAttachmentsList().clear();
+    mAttachmentAdapter.notifyDataSetChanged();
+    mGridView.autoresize();
   }
 
   @Override
