@@ -35,6 +35,7 @@ import it.feio.android.omninotes.utils.ParcelableUtil;
 import it.feio.android.omninotes.utils.ReminderHelper;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import org.junit.Test;
@@ -145,6 +146,60 @@ public class NoteRemindersTest extends BaseAndroidTestCase {
   }
 
   @Test
+  public void restoringBackupCancelsAllStaleAlarmsBeforeRescheduling() throws IOException {
+    var context = OmniNotes.getAppContext();
+    var backupDir = DocumentFileCompat.Companion.fromFile(testContext,
+        Files.createTempDirectory("restoreBackupMultipleReminders").toFile());
+    long baseCreation = Calendar.getInstance().getTimeInMillis() + 1_000_000L;
+    var staleNotes = new ArrayList<Note>();
+    Note restoredReminder = null;
+    try {
+      for (int i = 0; i < 3; i++) {
+        var note = createNote("Stale reminder " + i, baseCreation + i);
+        BackupHelper.exportNote(backupDir, note);
+
+        note.setAlarm(Calendar.getInstance().getTimeInMillis() + 60_000 + i);
+        dbHelper.updateNote(note, false);
+        ReminderHelper.addReminder(context, note);
+        assertTrue(ReminderHelper.checkReminder(context, note));
+        staleNotes.add(note);
+      }
+
+      restoredReminder = createRemindedNote("Restored reminder");
+      BackupHelper.exportNote(backupDir, restoredReminder);
+      ReminderHelper.removeReminder(context, restoredReminder);
+      assertFalse(ReminderHelper.checkReminder(context, restoredReminder));
+
+      BackupHelper.restoreNotes(backupDir);
+
+      for (var note : staleNotes) {
+        assertFalse("Stale alarm not cancelled for note " + note.get_id(),
+            ReminderHelper.checkReminder(context, note));
+      }
+      assertFalse(ReminderHelper.checkReminder(context, restoredReminder));
+
+      ReminderHelper.scheduleAllReminders(context);
+
+      for (var note : staleNotes) {
+        assertFalse("Stale alarm re-armed for note " + note.get_id(),
+            ReminderHelper.checkReminder(context, note));
+        assertNull(dbHelper.getNote(note.get_id()).getAlarm());
+      }
+      assertTrue(ReminderHelper.checkReminder(context, restoredReminder));
+    } finally {
+      for (var note : staleNotes) {
+        ReminderHelper.removeReminder(context, note);
+      }
+      if (restoredReminder != null) {
+        ReminderHelper.removeReminder(context, restoredReminder);
+      }
+      if (backupDir.exists()) {
+        backupDir.delete();
+      }
+    }
+  }
+
+  @Test
   public void restoringBackupSchedulesRemindersFoundInBackup() throws IOException {
     var context = OmniNotes.getAppContext();
     var backupDir = DocumentFileCompat.Companion.fromFile(testContext,
@@ -196,13 +251,19 @@ public class NoteRemindersTest extends BaseAndroidTestCase {
   }
 
   private Note createRemindedNote(String title) {
-    var note = new Note();
-    note.setTitle(title);
-    note.setContent("content");
-    note.setCreation(Calendar.getInstance().getTimeInMillis());
+    var note = createNote(title, Calendar.getInstance().getTimeInMillis());
     note.setAlarm(Calendar.getInstance().getTimeInMillis() + 60_000);
     dbHelper.updateNote(note, false);
     ReminderHelper.addReminder(OmniNotes.getAppContext(), note);
+    return note;
+  }
+
+  private Note createNote(String title, long creation) {
+    var note = new Note();
+    note.setTitle(title);
+    note.setContent("content");
+    note.setCreation(creation);
+    dbHelper.updateNote(note, false);
     return note;
   }
 }
