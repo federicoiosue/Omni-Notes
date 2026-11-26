@@ -1610,6 +1610,8 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
       tagNote(tags, selectedTags, note);
     }
 
+    BaseActivity.notifyAppWidgets(mainActivity);
+
     if (getActionMode() != null) {
       getActionMode().finish();
     }

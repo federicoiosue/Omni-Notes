@@ -17,7 +17,7 @@
 
 package it.feio.android.omninotes.widget;
 
-import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_NOTE;
+import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_KEY;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_COLORS_APP_DEFAULT;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_WIDGET_PREFIX;
 
@@ -123,9 +123,12 @@ public class ListRemoteViewsFactory implements RemoteViewsFactory {
     }
 
     // Next, set a fill-intent, which will be used to fill in the pending intent template
-    // that is set on the collection view in StackWidgetProvider.
+    // that is set on the collection view in StackWidgetProvider. Only the id is passed so that
+    // the activity always reloads the current note instead of a stale snapshot.
     Bundle extras = new Bundle();
-    extras.putParcelable(INTENT_NOTE, note);
+    if (note.get_id() != null) {
+      extras.putLong(INTENT_KEY, note.get_id());
+    }
     Intent fillInIntent = new Intent();
     fillInIntent.putExtras(extras);
     // Make it possible to distinguish the individual on-click

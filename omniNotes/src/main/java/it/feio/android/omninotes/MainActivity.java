@@ -414,9 +414,17 @@ public class MainActivity extends BaseActivity implements
     }
 
     if (receivedIntent(i)) {
-      Note note = i.getParcelableExtra(INTENT_NOTE);
-      if (note == null) {
-        note = DbHelper.getInstance().getNote(i.getIntExtra(INTENT_KEY, 0));
+      Note intentNote = i.getParcelableExtra(INTENT_NOTE);
+      Long noteId = noteIdFrom(i, intentNote);
+      Note note = null;
+      if (noteId != null && noteId != 0) {
+        note = DbHelper.getInstance().getNote(noteId);
+        if (note == null && (intentNote != null || isWidgetAction(i))) {
+          showMessage(R.string.note_doesnt_exist, ONStyle.ALERT);
+          return;
+        }
+      } else {
+        note = intentNote;
       }
       // Checks if the same note is already opened to avoid to open again
       if (note != null && noteAlreadyOpened(note)) {
@@ -472,6 +480,22 @@ public class MainActivity extends BaseActivity implements
     DbHelper.getInstance().updateNote(note, true);
     showToast(getString(R.string.note_updated), Toast.LENGTH_SHORT);
     finish();
+  }
+
+
+  private Long noteIdFrom(Intent i, Note intentNote) {
+    if (i.hasExtra(INTENT_KEY)) {
+      long id = i.getLongExtra(INTENT_KEY, 0);
+      if (id != 0) {
+        return id;
+      }
+    }
+    return intentNote != null ? intentNote.get_id() : null;
+  }
+
+
+  private boolean isWidgetAction(Intent i) {
+    return ACTION_WIDGET.equals(i.getAction()) || ACTION_WIDGET_TAKE_PHOTO.equals(i.getAction());
   }
 
 
