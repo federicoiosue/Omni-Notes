@@ -137,4 +137,29 @@ public class DbHelperTest extends BaseAndroidTestCase {
     assertEquals(11.171552, reloaded.getLongitude(), 0.0);
   }
 
+  @Test
+  public void archiveNotePreservesUpdatedReminder() {
+    var note = new Note();
+    note.setTitle("Recurring reminder");
+    note.setContent("Test reminder");
+
+    String initialReminder = "1796034600000";
+    String nextReminder = "1796639400000";
+
+    note.setAlarm(initialReminder);
+    dbHelper.updateNote(note, true);
+
+    var staleNote = dbHelper.getNote(note.get_id());
+
+    note.setAlarm(nextReminder);
+    dbHelper.updateNote(note, false);
+
+    dbHelper.archiveNote(staleNote, true);
+
+    var reloaded = dbHelper.getNote(note.get_id());
+
+    assertEquals(Boolean.TRUE, reloaded.isArchived());
+    assertEquals(nextReminder, reloaded.getAlarm());
+  }
+
 }
