@@ -505,7 +505,11 @@ public class DbHelper extends SQLiteOpenHelper {
    */
   public void archiveNote(Note note, boolean archive) {
     note.setArchived(archive);
-    updateNote(note, false);
+
+    ContentValues values = new ContentValues();
+    values.put(KEY_ARCHIVED, archive);
+    getDatabase(true)
+        .update(TABLE_NOTES, values, KEY_ID + " = ?", new String[]{String.valueOf(note.get_id())});
   }
 
 

@@ -18,9 +18,12 @@
 package it.feio.android.omninotes.db;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
+import it.feio.android.omninotes.models.Category;
 import it.feio.android.omninotes.models.Note;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -135,6 +138,48 @@ public class DbHelperTest extends BaseAndroidTestCase {
 
     assertEquals(43.799328, reloaded.getLatitude(), 0.0);
     assertEquals(11.171552, reloaded.getLongitude(), 0.0);
+  }
+
+  @Test
+  public void archiveNotePreservesConcurrentNoteChanges() {
+    var originalCategory = new Category(9101L, "Original", "original category", "#111111");
+    var updatedCategory = new Category(9102L, "Updated", "updated category", "#222222");
+    dbHelper.updateCategory(originalCategory);
+    dbHelper.updateCategory(updatedCategory);
+
+    var note = new Note();
+    note.setTitle("stale title");
+    note.setContent("stale content");
+    note.setAlarm("1796034600000");
+    note.setReminderFired(true);
+    note.setRecurrenceRule("FREQ=DAILY");
+    note.setCategory(originalCategory);
+    dbHelper.updateNote(note, false);
+
+    var staleNote = dbHelper.getNote(note.get_id());
+
+    var currentNote = dbHelper.getNote(note.get_id());
+    currentNote.setTitle("current title");
+    currentNote.setContent("current content");
+    currentNote.setAlarm("1796639400000");
+    currentNote.setReminderFired(false);
+    currentNote.setRecurrenceRule("FREQ=WEEKLY");
+    currentNote.setCategory(updatedCategory);
+    currentNote.setTrashed(true);
+    dbHelper.updateNote(currentNote, false);
+
+    dbHelper.archiveNote(staleNote, true);
+
+    var reloaded = dbHelper.getNote(note.get_id());
+    assertTrue(reloaded.isArchived());
+    assertEquals("current title", reloaded.getTitle());
+    assertEquals("current content", reloaded.getContent());
+    assertEquals("1796639400000", reloaded.getAlarm());
+    assertFalse(reloaded.isReminderFired());
+    assertEquals("FREQ=WEEKLY", reloaded.getRecurrenceRule());
+    assertEquals(updatedCategory, reloaded.getCategory());
+    assertTrue(reloaded.isTrashed());
+    assertEquals(currentNote.getLastModification(), reloaded.getLastModification());
   }
 
 }
