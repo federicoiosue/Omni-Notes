@@ -1511,7 +1511,8 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
           }
 
           if (noteOriginal.get_id() != null) {
-            new SaveNoteTask(false).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, noteOriginal);
+            new SaveNoteTask(false, noteOriginal, note, this::onSaveFinished)
+                .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, noteOriginal);
             BaseActivity.notifyAppWidgets(mainActivity);
           } else {
             goHome();
@@ -1603,8 +1604,20 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
 
     noteTmp.setAttachmentsListOld(note.getAttachmentsList());
 
-    new SaveNoteTask(lastModificationUpdatedNeeded()).executeOnExecutor(AsyncTask
-        .THREAD_POOL_EXECUTOR, noteTmp);
+    new SaveNoteTask(lastModificationUpdatedNeeded(), noteOriginal, note, this::onSaveFinished)
+        .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, noteTmp);
+  }
+
+  private void onSaveFinished(Note savedNote) {
+    if (savedNote == null) {
+      if (goBack) {
+        exitMessage = "";
+        goHome();
+      }
+      return;
+    }
+    noteOriginal = new Note(savedNote);
+    note = new Note(savedNote);
   }
 
   /**
@@ -1623,11 +1636,12 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
    * modification date*
    */
   private boolean lastModificationUpdatedNeeded() {
-    note.setCategory(noteTmp.getCategory());
-    note.setArchived(noteTmp.isArchived());
-    note.setTrashed(noteTmp.isTrashed());
-    note.setLocked(noteTmp.isLocked());
-    return noteTmp.isChanged(note);
+    Note baseline = new Note(note);
+    baseline.setCategory(noteTmp.getCategory());
+    baseline.setArchived(noteTmp.isArchived());
+    baseline.setTrashed(noteTmp.isTrashed());
+    baseline.setLocked(noteTmp.isLocked());
+    return noteTmp.isChanged(baseline);
   }
 
   private void deleteMergedNotes(List<String> mergedNotesIds) {

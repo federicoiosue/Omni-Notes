@@ -19,7 +19,10 @@ package it.feio.android.omninotes.helpers;
 
 
 import it.feio.android.omninotes.models.Attachment;
+import it.feio.android.omninotes.models.Note;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.experimental.UtilityClass;
 import org.apache.commons.io.FileUtils;
 
@@ -46,6 +49,39 @@ public class AttachmentsHelper {
   public static boolean typeOf(Attachment attachment, String... mimeTypes) {
     for (String mimeType : mimeTypes) {
       if (mimeType.equals(attachment.getMime_type())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Returns old attachments that are not present anymore in the current list. Identity is based on
+   * the attachment id, because parcel-restored copies are different Java instances.
+   */
+  public static List<Attachment> getRemovedAttachments(Note note) {
+    List<Attachment> removedAttachments = new ArrayList<>();
+    for (Attachment oldAttachment : note.getAttachmentsListOld()) {
+      if (oldAttachment.getId() == null) {
+        if (!note.getAttachmentsList().contains(oldAttachment)) {
+          removedAttachments.add(oldAttachment);
+        }
+      } else if (!containsAttachmentWithId(note.getAttachmentsList(), oldAttachment.getId())) {
+        removedAttachments.add(oldAttachment);
+      }
+    }
+    return removedAttachments;
+  }
+
+  public static void retainOnlyRemovedAttachments(Note note) {
+    List<Attachment> removedAttachments = getRemovedAttachments(note);
+    note.getAttachmentsListOld().clear();
+    note.getAttachmentsListOld().addAll(removedAttachments);
+  }
+
+  private static boolean containsAttachmentWithId(List<Attachment> attachments, Long id) {
+    for (Attachment attachment : attachments) {
+      if (id.equals(attachment.getId())) {
         return true;
       }
     }

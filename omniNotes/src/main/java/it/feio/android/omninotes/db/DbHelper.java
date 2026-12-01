@@ -44,17 +44,20 @@ import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.OmniNotes;
 import it.feio.android.omninotes.async.upgrade.UpgradeProcessor;
 import it.feio.android.omninotes.exceptions.DatabaseException;
+import it.feio.android.omninotes.helpers.AttachmentsHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.helpers.NotesHelper;
 import it.feio.android.omninotes.models.Attachment;
 import it.feio.android.omninotes.models.Category;
 import it.feio.android.omninotes.models.Note;
+import it.feio.android.omninotes.models.NoteMerger;
 import it.feio.android.omninotes.models.Stats;
 import it.feio.android.omninotes.models.Tag;
 import it.feio.android.omninotes.utils.AssetUtils;
 import it.feio.android.omninotes.utils.Navigation;
 import it.feio.android.omninotes.utils.Security;
 import it.feio.android.omninotes.utils.TagsHelper;
+import it.feio.android.omninotes.utils.date.DateUtils;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -217,14 +220,49 @@ public class DbHelper extends SQLiteOpenHelper {
 
 
   public Note updateNote(Note note, boolean updateLastModification) {
-    db = getDatabase(true);
+    SQLiteDatabase db = getDatabase(true);
+    db.beginTransaction();
+    try {
+      Note updatedNote = updateNoteInTransaction(note, updateLastModification, db);
+      db.setTransactionSuccessful();
+      return updatedNote;
+    } finally {
+      db.endTransaction();
+    }
+  }
 
+  /**
+   * Atomically merges an editor snapshot with the current row and persists it. Returns null when
+   * the note has been deleted, so callers can skip all side effects.
+   */
+  public Note updateNoteMerged(Note editor, Note original, boolean updateLastModification) {
+    if (editor.get_id() == null) {
+      return null;
+    }
+    SQLiteDatabase db = getDatabase(true);
+    db.beginTransaction();
+    try {
+      Note current = getNote(editor.get_id());
+      if (current == null) {
+        return null;
+      }
+      Note merged = NoteMerger.mergePreservingExternalChanges(editor, original, current);
+      if (DateUtils.isFuture(merged.getAlarm())) {
+        merged.setReminderFired(false);
+      }
+      Note updatedNote = updateNoteInTransaction(merged, updateLastModification, db);
+      db.setTransactionSuccessful();
+      return updatedNote;
+    } finally {
+      db.endTransaction();
+    }
+  }
+
+  private Note updateNoteInTransaction(Note note, boolean updateLastModification,
+      SQLiteDatabase db) {
     String content = Boolean.TRUE.equals(note.isLocked())
         ? Security.encrypt(note.getContent(), Prefs.getString(PREF_PASSWORD, ""))
         : note.getContent();
-
-    // To ensure note and attachments insertions are atomic and boost performances transaction are used
-    db.beginTransaction();
 
     ContentValues values = new ContentValues();
     values.put(KEY_TITLE, note.getTitle());
@@ -251,11 +289,10 @@ public class DbHelper extends SQLiteOpenHelper {
     LogDelegate.d("Updated note titled '" + note.getTitle() + "'");
 
     // Updating attachments
-    List<Attachment> deletedAttachments = note.getAttachmentsListOld();
+    List<Attachment> deletedAttachments = AttachmentsHelper.getRemovedAttachments(note);
     for (Attachment attachment : note.getAttachmentsList()) {
       updateAttachment(note.get_id() != null ? note.get_id() : values.getAsLong(KEY_CREATION),
           attachment, db);
-      deletedAttachments.remove(attachment);
     }
     // Remove from database deleted attachments
     for (Attachment attachmentDeleted : deletedAttachments) {
@@ -263,8 +300,8 @@ public class DbHelper extends SQLiteOpenHelper {
           new String[]{String.valueOf(attachmentDeleted.getId())});
     }
 
-    db.setTransactionSuccessful();
-    db.endTransaction();
+    note.getAttachmentsListOld().clear();
+    note.getAttachmentsListOld().addAll(deletedAttachments);
 
     // Fill the note with correct data before returning it
     note.setCreation(
