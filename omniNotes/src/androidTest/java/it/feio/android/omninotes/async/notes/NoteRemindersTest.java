@@ -25,6 +25,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.app.NotificationManager;
+import android.content.Context;
 import android.content.Intent;
 import android.os.AsyncTask;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -32,9 +34,12 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.lazygeniouz.dfc.file.DocumentFileCompat;
 import de.greenrobot.event.EventBus;
 import it.feio.android.omninotes.OmniNotes;
+import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.async.bus.NotesUpdatedEvent;
 import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.helpers.BackupHelper;
+import it.feio.android.omninotes.helpers.notifications.NotificationChannels.NotificationChannelNames;
+import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Category;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.receiver.AlarmReceiver;
@@ -127,6 +132,7 @@ public class NoteRemindersTest extends BaseAndroidTestCase {
     var context = OmniNotes.getAppContext();
     var note = createRemindedNote("Interleaved trash");
     ReminderHelper.removeReminder(context, note);
+    showPinnedNotification(note);
     var originalAlarm = note.getAlarm();
     var source = new Note(note) {
       private boolean trashOnAlarmRead = true;
@@ -151,6 +157,7 @@ public class NoteRemindersTest extends BaseAndroidTestCase {
     assertTrue(reloaded.isTrashed());
     assertEquals(originalAlarm, reloaded.getAlarm());
     assertFalse(ReminderHelper.checkReminder(context, note));
+    assertFalse(isPinnedNotificationActive(note));
   }
 
   @Test
@@ -191,6 +198,7 @@ public class NoteRemindersTest extends BaseAndroidTestCase {
     assertTrue(reloaded.isTrashed());
     assertEquals(note.getAlarm(), reloaded.getAlarm());
     assertFalse(ReminderHelper.checkReminder(context, note));
+    assertFalse(isPinnedNotificationActive(note));
   }
 
   @Test
@@ -376,6 +384,26 @@ public class NoteRemindersTest extends BaseAndroidTestCase {
     InstrumentationRegistry.getInstrumentation().runOnMainSync(
         () -> task.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, source));
     return task.get(5, TimeUnit.SECONDS);
+  }
+
+  private void showPinnedNotification(Note note) {
+    new NotificationsHelper(OmniNotes.getAppContext())
+        .createOngoingNotification(NotificationChannelNames.PINNED,
+            R.drawable.ic_stat_notification, note.getTitle(), null)
+        .setMessage(note.getContent())
+        .show(note.get_id());
+  }
+
+  private boolean isPinnedNotificationActive(Note note) {
+    var notificationManager = (NotificationManager) OmniNotes.getAppContext()
+        .getSystemService(Context.NOTIFICATION_SERVICE);
+    for (var activeNotification : notificationManager.getActiveNotifications()) {
+      if (activeNotification.getId() == 0
+          && String.valueOf(note.get_id()).equals(activeNotification.getTag())) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private void fireAlarmAndAwait(Note note) {

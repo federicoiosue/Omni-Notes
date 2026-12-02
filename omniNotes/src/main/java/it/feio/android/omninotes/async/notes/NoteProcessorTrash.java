@@ -19,6 +19,7 @@ package it.feio.android.omninotes.async.notes;
 
 import it.feio.android.omninotes.OmniNotes;
 import it.feio.android.omninotes.db.DbHelper;
+import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.utils.ReminderHelper;
 import it.feio.android.omninotes.utils.ShortcutHelper;
@@ -41,6 +42,8 @@ public class NoteProcessorTrash extends NoteProcessor {
     if (trash) {
       ShortcutHelper.removeShortcut(OmniNotes.getAppContext(), note);
       ReminderHelper.removeReminder(OmniNotes.getAppContext(), note);
+      new NotificationsHelper(OmniNotes.getAppContext())
+          .cancel(String.valueOf(note.get_id()), 0);
     } else {
       ReminderHelper.addReminder(OmniNotes.getAppContext(), note);
     }

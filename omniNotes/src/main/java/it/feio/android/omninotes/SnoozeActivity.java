@@ -78,11 +78,14 @@ public class SnoozeActivity extends AppCompatActivity implements OnReminderPicke
     Note intentNote = getIntent().getParcelableExtra(INTENT_NOTE);
     if (intentNote != null) {
       note = reloadNote(intentNote);
-      if (note == null || Boolean.TRUE.equals(note.isTrashed())) {
+      if (note == null || (Boolean.TRUE.equals(note.isTrashed())
+          && !ACTION_PINNED.equals(getIntent().getAction()))) {
+        removeNotification(intentNote);
         finish();
         return;
       }
       if (isReminderAction() && !Objects.equals(intentNote.getAlarm(), note.getAlarm())) {
+        removeNotification(intentNote);
         finish();
         return;
       }

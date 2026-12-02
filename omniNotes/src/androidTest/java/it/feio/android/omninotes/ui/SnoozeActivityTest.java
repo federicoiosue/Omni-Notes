@@ -28,15 +28,20 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.NotificationManager;
+import android.content.Context;
 import android.content.Intent;
 import android.os.AsyncTask;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
+import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.SnoozeActivity;
 import it.feio.android.omninotes.async.notes.SaveNoteTask;
 import it.feio.android.omninotes.helpers.IntentHelper;
+import it.feio.android.omninotes.helpers.notifications.NotificationChannels.NotificationChannelNames;
+import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Category;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
@@ -146,9 +151,44 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
   }
 
   @Test
+  public void doneWithStaleParcelAfterPermanentDeletionDismissesNotification() {
+    var note = createRecurringNote("content");
+    var staleNote = new Note(note);
+    showPinnedNotification(note);
+    dbHelper.deleteNote(note);
+
+    launchDoneAction(staleNote);
+
+    waitForNotificationDismissed(note.get_id());
+    assertNull(dbHelper.getNote(note.get_id()));
+    assertFalse(
+        ReminderHelper.checkReminder(ApplicationProvider.getApplicationContext(), staleNote));
+  }
+
+  @Test
+  public void doneWithStaleParcelAfterTrashKeepsTrashedStateAndReminder() {
+    var note = createRecurringNote("content");
+    var staleNote = new Note(note);
+    showPinnedNotification(note);
+    dbHelper.trashNote(note, true);
+    var alarmBefore = dbHelper.getNote(note.get_id()).getAlarm();
+
+    launchDoneAction(staleNote);
+
+    waitForNotificationDismissed(note.get_id());
+    waitForReminderWrite(note.get_id(), alarmBefore);
+    var reloaded = dbHelper.getNote(note.get_id());
+    assertTrue(reloaded.isTrashed());
+    assertEquals(alarmBefore, reloaded.getAlarm());
+    assertFalse(
+        ReminderHelper.checkReminder(ApplicationProvider.getApplicationContext(), reloaded));
+  }
+
+  @Test
   public void snoozeWithRemovedAlarmDismissesWithoutScheduling() {
     var note = createRecurringNote("content");
     var staleNote = new Note(note);
+    showPinnedNotification(note);
     var current = dbHelper.getNote(note.get_id());
     current.setAlarm(null);
     current.setRecurrenceRule(null);
@@ -156,6 +196,7 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
 
     launchReminderAction(ACTION_SNOOZE, staleNote);
 
+    waitForNotificationDismissed(note.get_id());
     var reloaded = dbHelper.getNote(note.get_id());
     assertNull(reloaded.getAlarm());
     assertFalse(
@@ -166,6 +207,7 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
   public void snoozeWithChangedAlarmDismissesWithoutScheduling() {
     var note = createRecurringNote("content");
     var staleNote = new Note(note);
+    showPinnedNotification(note);
     var changedAlarm = String.valueOf(Calendar.getInstance().getTimeInMillis() + 120_000);
     var current = dbHelper.getNote(note.get_id());
     current.setAlarm(changedAlarm);
@@ -173,6 +215,7 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
 
     launchReminderAction(ACTION_SNOOZE, staleNote);
 
+    waitForNotificationDismissed(note.get_id());
     var reloaded = dbHelper.getNote(note.get_id());
     assertEquals(changedAlarm, reloaded.getAlarm());
     assertFalse(
@@ -183,6 +226,7 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
   public void postponeWithRemovedAlarmDismissesWithoutCrashing() {
     var note = createRecurringNote("content");
     var staleNote = new Note(note);
+    showPinnedNotification(note);
     var current = dbHelper.getNote(note.get_id());
     current.setAlarm(null);
     current.setRecurrenceRule(null);
@@ -190,6 +234,7 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
 
     launchReminderAction(ACTION_POSTPONE, staleNote);
 
+    waitForNotificationDismissed(note.get_id());
     waitForActivityToFinish();
     assertNull(dbHelper.getNote(note.get_id()).getAlarm());
   }
@@ -198,6 +243,7 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
   public void postponeWithChangedAlarmDismissesWithoutOpeningPicker() {
     var note = createRecurringNote("content");
     var staleNote = new Note(note);
+    showPinnedNotification(note);
     var changedAlarm = String.valueOf(Calendar.getInstance().getTimeInMillis() + 120_000);
     var current = dbHelper.getNote(note.get_id());
     current.setAlarm(changedAlarm);
@@ -205,6 +251,7 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
 
     launchReminderAction(ACTION_POSTPONE, staleNote);
 
+    waitForNotificationDismissed(note.get_id());
     waitForActivityToFinish();
     assertEquals(changedAlarm, dbHelper.getNote(note.get_id()).getAlarm());
   }
@@ -240,6 +287,56 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
     var activity = activityRule.getActivity();
     assertTrue("SnoozeActivity did not finish",
         activity == null || activity.isFinishing() || activity.isDestroyed());
+  }
+
+  private void launchDoneAction(Note staleNote) {
+    var intent = new Intent(ApplicationProvider.getApplicationContext(), SnoozeActivity.class);
+    intent.setAction(ACTION_DISMISS);
+    intent.putExtra(INTENT_NOTE, (android.os.Parcelable) staleNote);
+    activityRule.launchActivity(intent);
+  }
+
+  private void showPinnedNotification(Note note) {
+    new NotificationsHelper(ApplicationProvider.getApplicationContext())
+        .createOngoingNotification(NotificationChannelNames.PINNED,
+            R.drawable.ic_stat_notification, note.getTitle(), null)
+        .setMessage(note.getContent())
+        .show(note.get_id());
+  }
+
+  private void waitForNotificationDismissed(long noteId) {
+    var notificationManager = (NotificationManager) ApplicationProvider.getApplicationContext()
+        .getSystemService(Context.NOTIFICATION_SERVICE);
+    long deadline = System.currentTimeMillis() + TIMEOUT;
+    while (System.currentTimeMillis() < deadline) {
+      if (!isNotificationActive(notificationManager, noteId)) {
+        return;
+      }
+      sleep(POLL_INTERVAL);
+    }
+    assertFalse("The pinned notification was not dismissed",
+        isNotificationActive(notificationManager, noteId));
+  }
+
+  private boolean isNotificationActive(NotificationManager notificationManager, long noteId) {
+    for (var activeNotification : notificationManager.getActiveNotifications()) {
+      if (activeNotification.getId() == 0
+          && String.valueOf(noteId).equals(activeNotification.getTag())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private void waitForReminderWrite(long noteId, String previousAlarm) {
+    long deadline = System.currentTimeMillis() + 1000;
+    while (System.currentTimeMillis() < deadline) {
+      var note = dbHelper.getNote(noteId);
+      if (note != null && !previousAlarm.equals(note.getAlarm())) {
+        return;
+      }
+      sleep(POLL_INTERVAL);
+    }
   }
 
   private void sleep(long millis) {

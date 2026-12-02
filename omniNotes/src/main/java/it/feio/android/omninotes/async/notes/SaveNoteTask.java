@@ -26,6 +26,7 @@ import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.helpers.AttachmentsHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.helpers.date.RecurrenceHelper;
+import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Attachment;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.NoteMerger;
@@ -122,6 +123,7 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
     }
     if (Boolean.TRUE.equals(savedNote.isTrashed())) {
       ReminderHelper.removeReminder(context, savedNote);
+      new NotificationsHelper(context).cancel(String.valueOf(savedNote.get_id()), 0);
     } else if (DateUtils.isFuture(savedNote.getAlarm())) {
       if (reminderOnly && !isReminderStateCurrent(savedNote)) {
         LogDelegate.d("Reminder changed or note trashed before scheduling, skipping");

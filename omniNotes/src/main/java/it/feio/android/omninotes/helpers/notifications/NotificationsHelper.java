@@ -245,6 +245,10 @@ public class NotificationsHelper {
     mNotificationManager.cancel(id);
   }
 
+  public void cancel(String tag, int id) {
+    mNotificationManager.cancel(tag, id);
+  }
+
   public boolean checkNotificationsEnabled(Context context) {
     return BuildHelper.isBelow(VERSION_CODES.TIRAMISU)
         || BuildHelper.isDebugBuild()

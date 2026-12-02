@@ -21,6 +21,7 @@ import de.greenrobot.event.EventBus;
 import it.feio.android.omninotes.OmniNotes;
 import it.feio.android.omninotes.async.bus.NotesDeletedEvent;
 import it.feio.android.omninotes.db.DbHelper;
+import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Attachment;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.utils.ReminderHelper;
@@ -49,6 +50,8 @@ public class NoteProcessorDelete extends NoteProcessor {
   protected void processNote(Note note) {
     DbHelper db = DbHelper.getInstance();
     ReminderHelper.removeReminder(OmniNotes.getAppContext(), note);
+    new NotificationsHelper(OmniNotes.getAppContext())
+        .cancel(String.valueOf(note.get_id()), 0);
     if (db.deleteNote(note) && !keepAttachments) {
       for (Attachment mAttachment : note.getAttachmentsList()) {
         StorageHelper
