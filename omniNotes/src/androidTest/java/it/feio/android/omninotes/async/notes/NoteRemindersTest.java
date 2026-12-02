@@ -20,14 +20,22 @@ package it.feio.android.omninotes.async.notes;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_NOTE;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import android.content.Intent;
+import android.os.AsyncTask;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import com.lazygeniouz.dfc.file.DocumentFileCompat;
+import de.greenrobot.event.EventBus;
 import it.feio.android.omninotes.OmniNotes;
+import it.feio.android.omninotes.async.bus.NotesUpdatedEvent;
+import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.helpers.BackupHelper;
+import it.feio.android.omninotes.models.Category;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.receiver.AlarmReceiver;
 import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
@@ -38,6 +46,8 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -110,6 +120,77 @@ public class NoteRemindersTest extends BaseAndroidTestCase {
 
     assertFalse(ReminderHelper.checkReminder(context, note));
     assertNull(dbHelper.getNote(note.get_id()));
+  }
+
+  @Test
+  public void reminderUpdateSkipsWriteWhenTrashedAfterInitialLoad() throws Exception {
+    var context = OmniNotes.getAppContext();
+    var note = createRemindedNote("Interleaved trash");
+    ReminderHelper.removeReminder(context, note);
+    var originalAlarm = note.getAlarm();
+    var source = new Note(note) {
+      private boolean trashOnAlarmRead = true;
+
+      @Override
+      public String getAlarm() {
+        String alarm = super.getAlarm();
+        if (trashOnAlarmRead) {
+          trashOnAlarmRead = false;
+          var stored = dbHelper.getNote(note.get_id());
+          assertFalse("trash must happen after the active row was loaded", stored.isTrashed());
+          new NoteProcessorTrash(List.of(note), true).processNote(note);
+        }
+        return alarm;
+      }
+    };
+
+    var saved = runReminderUpdate(source, false);
+
+    assertNull(saved);
+    var reloaded = dbHelper.getNote(note.get_id());
+    assertTrue(reloaded.isTrashed());
+    assertEquals(originalAlarm, reloaded.getAlarm());
+    assertFalse(ReminderHelper.checkReminder(context, note));
+  }
+
+  @Test
+  public void reminderUpdateSkipsSchedulingWhenTrashedDuringWrite() throws Exception {
+    var context = OmniNotes.getAppContext();
+    var note = createRemindedNote("Interleaved write");
+    ReminderHelper.removeReminder(context, note);
+    var db = dbHelper.getDatabase(true);
+    db.execSQL("CREATE TRIGGER trash_after_reminder_write AFTER UPDATE OF "
+        + DbHelper.KEY_REMINDER + " ON " + DbHelper.TABLE_NOTES
+        + " BEGIN UPDATE " + DbHelper.TABLE_NOTES
+        + " SET " + DbHelper.KEY_TRASHED + " = 1 WHERE " + DbHelper.KEY_ID
+        + " = NEW." + DbHelper.KEY_ID + "; END;");
+    try {
+      var saved = runReminderUpdate(new Note(note), true);
+
+      assertNull(saved);
+    } finally {
+      db.execSQL("DROP TRIGGER IF EXISTS trash_after_reminder_write");
+    }
+    var reloaded = dbHelper.getNote(note.get_id());
+    assertTrue(reloaded.isTrashed());
+    assertFalse(ReminderHelper.checkReminder(context, note));
+  }
+
+  @Test
+  public void firedAlarmOfTrashedNoteIsIgnored() {
+    var context = OmniNotes.getAppContext();
+    var note = createRemindedNote("Trashed alarm");
+    var staleCopy = ParcelableUtil.unmarshall(ParcelableUtil.marshall(note), Note.CREATOR);
+    new NoteProcessorTrash(List.of(note), true).processNote(note);
+
+    var intent = new Intent(context, AlarmReceiver.class);
+    intent.putExtra(INTENT_NOTE, ParcelableUtil.marshall(staleCopy));
+    new AlarmReceiver().onReceive(context, intent);
+
+    var reloaded = dbHelper.getNote(note.get_id());
+    assertTrue(reloaded.isTrashed());
+    assertEquals(note.getAlarm(), reloaded.getAlarm());
+    assertFalse(ReminderHelper.checkReminder(context, note));
   }
 
   @Test
@@ -241,13 +322,83 @@ public class NoteRemindersTest extends BaseAndroidTestCase {
     note.setArchived(true);
     dbHelper.updateNote(note, false);
 
-    var intent = new Intent(OmniNotes.getAppContext(), AlarmReceiver.class);
-    intent.putExtra(INTENT_NOTE, ParcelableUtil.marshall(note));
-    new AlarmReceiver().onReceive(OmniNotes.getAppContext(), intent);
+    fireAlarmAndAwait(note);
 
     var currentNote = dbHelper.getNote(note.get_id());
     assertFalse(currentNote.isArchived());
     assertEquals(note.getAlarm(), currentNote.getAlarm());
+  }
+
+  @Test
+  public void firedAlarmKeepsCategoryAndContentChangedAfterScheduling() {
+    var category = new Category(9301L, "Work", "work category", "#123456");
+    dbHelper.updateCategory(category);
+    var note = createRemindedNote("Stale alarm");
+    var staleCopy = ParcelableUtil.unmarshall(ParcelableUtil.marshall(note), Note.CREATOR);
+
+    var currentNote = dbHelper.getNote(note.get_id());
+    currentNote.setCategory(category);
+    currentNote.setContent("current content with #work");
+    dbHelper.updateNote(currentNote, false);
+
+    fireAlarmAndAwait(staleCopy);
+
+    var reloaded = dbHelper.getNote(note.get_id());
+    assertEquals(category, reloaded.getCategory());
+    assertEquals("current content with #work", reloaded.getContent());
+  }
+
+  @Test
+  public void firedRecurringAlarmAdvancesReminderWithoutRevertingCategory() {
+    var category = new Category(9302L, "Recurring", "recurring category", "#654321");
+    dbHelper.updateCategory(category);
+    var note = createRemindedNote("Recurring stale alarm");
+    note.setRecurrenceRule("FREQ=DAILY;COUNT=30;WKST=MO");
+    dbHelper.updateNote(note, false);
+    ReminderHelper.addReminder(OmniNotes.getAppContext(), note);
+    var staleCopy = ParcelableUtil.unmarshall(ParcelableUtil.marshall(note), Note.CREATOR);
+
+    var currentNote = dbHelper.getNote(note.get_id());
+    currentNote.setCategory(category);
+    currentNote.setContent("current recurring content");
+    dbHelper.updateNote(currentNote, false);
+
+    fireAlarmAndAwait(staleCopy);
+
+    var reloaded = dbHelper.getNote(note.get_id());
+    assertEquals(category, reloaded.getCategory());
+    assertEquals("current recurring content", reloaded.getContent());
+    assertNotEquals(staleCopy.getAlarm(), reloaded.getAlarm());
+  }
+
+  private Note runReminderUpdate(Note source, boolean useCurrentReminder) throws Exception {
+    var task = SaveNoteTask.forReminderUpdate(useCurrentReminder);
+    InstrumentationRegistry.getInstrumentation().runOnMainSync(
+        () -> task.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, source));
+    return task.get(5, TimeUnit.SECONDS);
+  }
+
+  private void fireAlarmAndAwait(Note note) {
+    var latch = new CountDownLatch(1);
+    Object subscriber = new Object() {
+      public void onEvent(NotesUpdatedEvent event) {
+        latch.countDown();
+      }
+    };
+    EventBus.getDefault().register(subscriber);
+    try {
+      var intent = new Intent(OmniNotes.getAppContext(), AlarmReceiver.class);
+      intent.putExtra(INTENT_NOTE, ParcelableUtil.marshall(note));
+      new AlarmReceiver().onReceive(OmniNotes.getAppContext(), intent);
+      if (!latch.await(5, TimeUnit.SECONDS)) {
+        fail("Timed out waiting for the reminder save");
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      fail("Interrupted waiting for the reminder save");
+    } finally {
+      EventBus.getDefault().unregister(subscriber);
+    }
   }
 
   private Note createRemindedNote(String title) {

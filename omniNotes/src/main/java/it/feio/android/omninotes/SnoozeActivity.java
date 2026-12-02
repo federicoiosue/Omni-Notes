@@ -34,7 +34,7 @@ import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.async.notes.SaveNoteTask;
-import it.feio.android.omninotes.helpers.date.RecurrenceHelper;
+import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.listeners.OnReminderPickedListener;
 import it.feio.android.omninotes.utils.ReminderHelper;
@@ -42,6 +42,7 @@ import it.feio.android.omninotes.utils.date.DateUtils;
 import it.feio.android.omninotes.utils.date.ReminderPickers;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Objects;
 
 
 public class SnoozeActivity extends AppCompatActivity implements OnReminderPickedListener {
@@ -50,40 +51,59 @@ public class SnoozeActivity extends AppCompatActivity implements OnReminderPicke
   private Note[] notes;
 
   public static void setNextRecurrentReminder(Note note) {
-    long nextReminder = RecurrenceHelper.nextReminderFromRecurrenceRule(note);
-    if (nextReminder > 0) {
-      updateNoteReminder(nextReminder, note, true);
-    } else {
-      new SaveNoteTask(false).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, note);
+    if (note == null) {
+      return;
     }
+    SaveNoteTask.forReminderUpdate(true)
+        .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, note);
   }
 
-  private static void updateNoteReminder(long reminder, Note note) {
-    updateNoteReminder(reminder, note, false);
+  private static void saveReminderChanges(Note note) {
+    if (note == null) {
+      return;
+    }
+    SaveNoteTask.forReminderUpdate(false)
+        .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, note);
   }
 
-  private static void updateNoteReminder(long reminder, Note noteToUpdate, boolean updateNote) {
-    if (updateNote) {
-      noteToUpdate.setAlarm(reminder);
-      new SaveNoteTask(false).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, noteToUpdate);
-    } else {
-      ReminderHelper.addReminder(OmniNotes.getAppContext(), noteToUpdate, reminder);
-      ReminderHelper.showReminderMessage(noteToUpdate.getAlarm());
-    }
+  private static void snoozeReminder(long reminder, Note note) {
+    ReminderHelper.addReminder(OmniNotes.getAppContext(), note, reminder);
+    ReminderHelper.showReminderMessage(note.getAlarm());
   }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
 
-    if (getIntent().getParcelableExtra(INTENT_NOTE) != null) {
-      note = getIntent().getParcelableExtra(INTENT_NOTE);
+    Note intentNote = getIntent().getParcelableExtra(INTENT_NOTE);
+    if (intentNote != null) {
+      note = reloadNote(intentNote);
+      if (note == null || Boolean.TRUE.equals(note.isTrashed())) {
+        finish();
+        return;
+      }
+      if (isReminderAction() && !Objects.equals(intentNote.getAlarm(), note.getAlarm())) {
+        finish();
+        return;
+      }
       manageNotification();
     } else {
       Object[] notesObjs = (Object[]) getIntent().getExtras().get(INTENT_NOTE);
       notes = Arrays.copyOf(notesObjs, notesObjs.length, Note[].class);
       postpone(DateUtils.getNextMinute(), null);
     }
+  }
+
+  private Note reloadNote(Note note) {
+    if (note.getCreation() == null) {
+      return note;
+    }
+    return DbHelper.getInstance().getNote(note.getCreation());
+  }
+
+  private boolean isReminderAction() {
+    String action = getIntent().getAction();
+    return ACTION_SNOOZE.equals(action) || ACTION_POSTPONE.equals(action);
   }
 
   private void manageNotification() {
@@ -94,7 +114,7 @@ public class SnoozeActivity extends AppCompatActivity implements OnReminderPicke
       String snoozeDelay = Prefs.getString("settings_notification_snooze_delay", PREF_SNOOZE_DEFAULT);
       long newReminder =
           Calendar.getInstance().getTimeInMillis() + Integer.parseInt(snoozeDelay) * 60 * 1000;
-      updateNoteReminder(newReminder, note);
+      snoozeReminder(newReminder, note);
       finish();
     } else if (ACTION_POSTPONE.equals(getIntent().getAction())) {
       postpone(Long.parseLong(note.getAlarm()), note.getRecurrenceRule());
@@ -137,11 +157,11 @@ public class SnoozeActivity extends AppCompatActivity implements OnReminderPicke
   public void onRecurrenceReminderPicked(String recurrenceRule) {
     if (note != null) {
       note.setRecurrenceRule(recurrenceRule);
-      setNextRecurrentReminder(note);
+      saveReminderChanges(note);
     } else {
       for (Note processedNotes : notes) {
         processedNotes.setRecurrenceRule(recurrenceRule);
-        setNextRecurrentReminder(processedNotes);
+        saveReminderChanges(processedNotes);
       }
       setResult(RESULT_OK, getIntent());
     }

@@ -25,6 +25,7 @@ import it.feio.android.omninotes.async.bus.NotesUpdatedEvent;
 import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.helpers.AttachmentsHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
+import it.feio.android.omninotes.helpers.date.RecurrenceHelper;
 import it.feio.android.omninotes.models.Attachment;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.NoteMerger;
@@ -33,6 +34,7 @@ import it.feio.android.omninotes.utils.StorageHelper;
 import it.feio.android.omninotes.utils.date.DateUtils;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 
 public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
@@ -45,6 +47,8 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
   private boolean updateLastModification = true;
   private final Note original;
   private final Note editorSnapshot;
+  private final boolean reminderOnly;
+  private final boolean useCurrentReminder;
   private final OnSaveFinishedListener saveFinishedListener;
 
   public SaveNoteTask(boolean updateLastModification) {
@@ -61,19 +65,44 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
 
   public SaveNoteTask(boolean updateLastModification, Note original, Note editorSnapshot,
       OnSaveFinishedListener saveFinishedListener) {
+    this(updateLastModification, original, editorSnapshot, false, false, saveFinishedListener);
+  }
+
+  private SaveNoteTask(boolean updateLastModification, Note original, Note editorSnapshot,
+      boolean reminderOnly, boolean useCurrentReminder,
+      OnSaveFinishedListener saveFinishedListener) {
     super();
     this.context = OmniNotes.getAppContext();
     this.updateLastModification = updateLastModification;
     this.original = original;
     this.editorSnapshot = editorSnapshot;
+    this.reminderOnly = reminderOnly;
+    this.useCurrentReminder = useCurrentReminder;
     this.saveFinishedListener = saveFinishedListener;
+  }
+
+  /**
+   * Saves only the reminder fields of a note, reloading it first so that stale snapshots can't
+   * overwrite content or metadata.
+   *
+   * @param useCurrentReminder true to keep the stored alarm/recurrence, false to apply the values
+   *                           carried by the supplied note
+   */
+  public static SaveNoteTask forReminderUpdate(boolean useCurrentReminder) {
+    return new SaveNoteTask(false, null, null, true, useCurrentReminder, null);
   }
 
   @Override
   protected Note doInBackground(Note... params) {
     Note input = params[0];
     Note savedNote;
-    if (original != null && input.get_id() != null) {
+    if (reminderOnly) {
+      savedNote = updateReminder(input);
+      if (savedNote == null) {
+        return null;
+      }
+      copyPersistedState(savedNote, input);
+    } else if (original != null && input.get_id() != null) {
       Note inputAtStart = new Note(input);
       savedNote = DbHelper.getInstance().updateNoteMerged(input, original, updateLastModification);
       if (savedNote == null) {
@@ -94,9 +123,43 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
     if (Boolean.TRUE.equals(savedNote.isTrashed())) {
       ReminderHelper.removeReminder(context, savedNote);
     } else if (DateUtils.isFuture(savedNote.getAlarm())) {
+      if (reminderOnly && !isReminderStateCurrent(savedNote)) {
+        LogDelegate.d("Reminder changed or note trashed before scheduling, skipping");
+        return null;
+      }
       ReminderHelper.addReminder(context, savedNote);
     }
     return savedNote;
+  }
+
+  private boolean isReminderStateCurrent(Note note) {
+    Note persisted = DbHelper.getInstance().getNote(note.get_id());
+    return persisted != null
+        && !Boolean.TRUE.equals(persisted.isTrashed())
+        && Objects.equals(persisted.getAlarm(), note.getAlarm())
+        && Objects.equals(persisted.getRecurrenceRule(), note.getRecurrenceRule());
+  }
+
+  private Note updateReminder(Note source) {
+    if (source.get_id() == null) {
+      return null;
+    }
+    Note current = DbHelper.getInstance().getNote(source.get_id());
+    if (current == null || Boolean.TRUE.equals(current.isTrashed())) {
+      return null;
+    }
+    if (!useCurrentReminder) {
+      current.setAlarm(source.getAlarm());
+      current.setRecurrenceRule(source.getRecurrenceRule());
+    }
+    long nextReminder = RecurrenceHelper.nextReminderFromRecurrenceRule(current);
+    if (nextReminder > 0) {
+      current.setAlarm(nextReminder);
+    }
+    if (DateUtils.isFuture(current.getAlarm())) {
+      current.setReminderFired(false);
+    }
+    return DbHelper.getInstance().updateNoteReminder(current) ? current : null;
   }
 
   private void refreshInput(Note input, Note inputAtStart, Note savedNote) {

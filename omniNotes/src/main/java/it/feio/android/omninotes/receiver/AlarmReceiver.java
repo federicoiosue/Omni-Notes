@@ -54,8 +54,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         Note note = ParcelableUtil.unmarshall(intent.getExtras().getByteArray(INTENT_NOTE), Note
             .CREATOR);
         Note currentNote = reloadNote(note);
-        if (currentNote == null) {
-          LogDelegate.d("Reminder fired for a note that no longer exists, skipping");
+        if (currentNote == null || Boolean.TRUE.equals(currentNote.isTrashed())) {
+          LogDelegate.d("Reminder fired for a trashed or deleted note, skipping");
           return;
         }
         if (!Objects.equals(currentNote.getAlarm(), note.getAlarm())) {
@@ -63,12 +63,21 @@ public class AlarmReceiver extends BroadcastReceiver {
           return;
         }
         createNotification(mContext, currentNote);
-        SnoozeActivity.setNextRecurrentReminder(currentNote);
-        updateNote(currentNote);
+        if (persistFiredState(currentNote, note.getAlarm())) {
+          SnoozeActivity.setNextRecurrentReminder(currentNote);
+        }
       }
     } catch (Exception e) {
       LogDelegate.e("Error on receiving reminder", e);
     }
+  }
+
+  boolean persistFiredState(Note currentNote, String expectedAlarm) {
+    boolean reminderFired = NotificationListener.isRunning()
+        ? currentNote.isReminderFired()
+        : true;
+    return DbHelper.getInstance()
+        .updateFiredReminderState(currentNote.get_id(), expectedAlarm, false, reminderFired);
   }
 
   /**
@@ -80,14 +89,6 @@ public class AlarmReceiver extends BroadcastReceiver {
       return note;
     }
     return DbHelper.getInstance().getNote(note.getCreation());
-  }
-
-  private void updateNote(Note note) {
-    note.setArchived(false);
-    if (!NotificationListener.isRunning()) {
-      note.setReminderFired(true);
-    }
-    DbHelper.getInstance().updateNote(note, false);
   }
 
   private void createNotification(Context mContext, Note note) {

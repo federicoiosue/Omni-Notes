@@ -299,7 +299,6 @@ public class DbHelper extends SQLiteOpenHelper {
       db.delete(TABLE_ATTACHMENTS, KEY_ATTACHMENT_ID + " = ?",
           new String[]{String.valueOf(attachmentDeleted.getId())});
     }
-
     note.getAttachmentsListOld().clear();
     note.getAttachmentsListOld().addAll(deletedAttachments);
 
@@ -1133,6 +1132,46 @@ public class DbHelper extends SQLiteOpenHelper {
     values.put(KEY_REMINDER_FIRED, fired);
     getDatabase(true)
         .update(TABLE_NOTES, values, KEY_ID + " = ?", new String[]{String.valueOf(noteId)});
+  }
+
+
+  /**
+   * Updates only reminder columns, leaving content and metadata untouched.
+   *
+   * @return false when the note no longer exists or is trashed
+   */
+  public boolean updateNoteReminder(Note note) {
+    ContentValues values = new ContentValues();
+    values.put(KEY_REMINDER, note.getAlarm());
+    values.put(KEY_REMINDER_FIRED, note.isReminderFired());
+    values.put(KEY_RECURRENCE_RULE, note.getRecurrenceRule());
+    int updatedRows = getDatabase(true).update(TABLE_NOTES, values,
+        KEY_ID + " = ? AND " + KEY_TRASHED + " IS NOT 1",
+        new String[]{String.valueOf(note.get_id())});
+    return updatedRows > 0;
+  }
+
+
+  /**
+   * Marks a fired reminder without touching the rest of the row. The expected alarm makes the
+   * reload/check/write atomic: a changed or deleted row is not updated.
+   */
+  public boolean updateFiredReminderState(long noteId, String expectedAlarm, boolean archived,
+      boolean reminderFired) {
+    ContentValues values = new ContentValues();
+    values.put(KEY_ARCHIVED, archived);
+    values.put(KEY_REMINDER_FIRED, reminderFired);
+    String where = KEY_ID + " = ? AND " + KEY_TRASHED + " IS NOT 1";
+    String[] whereArgs;
+    if (expectedAlarm == null) {
+      where += " AND " + KEY_REMINDER + " IS NULL";
+      whereArgs = new String[]{String.valueOf(noteId)};
+    } else {
+      where += " AND " + KEY_REMINDER + " = ?";
+      whereArgs = new String[]{String.valueOf(noteId), expectedAlarm};
+    }
+    int updatedRows = getDatabase(true).update(TABLE_NOTES, values, where, whereArgs);
+    return updatedRows > 0;
   }
 
 
