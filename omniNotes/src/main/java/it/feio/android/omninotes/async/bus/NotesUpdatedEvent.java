@@ -30,9 +30,18 @@ public class NotesUpdatedEvent {
   @Setter
   private List<Note> notes;
 
+  @Getter
+  private final boolean widgetRefreshHandled;
+
 
   public NotesUpdatedEvent(List<Note> notes) {
+    this(notes, false);
+  }
+
+
+  public NotesUpdatedEvent(List<Note> notes, boolean widgetRefreshHandled) {
     LogDelegate.d(this.getClass().getName());
     this.notes = notes;
+    this.widgetRefreshHandled = widgetRefreshHandled;
   }
 }

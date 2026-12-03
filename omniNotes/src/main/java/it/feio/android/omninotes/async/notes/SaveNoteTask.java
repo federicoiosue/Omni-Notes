@@ -20,6 +20,7 @@ package it.feio.android.omninotes.async.notes;
 import android.content.Context;
 import android.os.AsyncTask;
 import de.greenrobot.event.EventBus;
+import it.feio.android.omninotes.BaseActivity;
 import it.feio.android.omninotes.OmniNotes;
 import it.feio.android.omninotes.async.bus.NotesUpdatedEvent;
 import it.feio.android.omninotes.db.DbHelper;
@@ -51,6 +52,7 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
   private final boolean reminderOnly;
   private final boolean useCurrentReminder;
   private final OnSaveFinishedListener saveFinishedListener;
+  private boolean widgetDataChanged = true;
 
   public SaveNoteTask(boolean updateLastModification) {
     this(updateLastModification, null, null, null);
@@ -119,6 +121,7 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
       refreshInput(input, inputAtStart, savedNote);
     }
     if (editorSnapshot != null) {
+      widgetDataChanged = savedNote.isChanged(editorSnapshot);
       copyPersistedState(savedNote, editorSnapshot, true);
     }
     if (Boolean.TRUE.equals(savedNote.isTrashed())) {
@@ -209,7 +212,10 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
   protected void onPostExecute(Note note) {
     super.onPostExecute(note);
     if (note != null) {
-      EventBus.getDefault().post(new NotesUpdatedEvent(List.of(note)));
+      EventBus.getDefault().post(new NotesUpdatedEvent(List.of(note), true));
+      if (!reminderOnly && widgetDataChanged) {
+        BaseActivity.notifyAppWidgets(context);
+      }
     }
     if (saveFinishedListener != null) {
       saveFinishedListener.onSaveFinished(note);

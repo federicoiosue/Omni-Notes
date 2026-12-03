@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -70,6 +71,7 @@ public class DetailFragmentDiscardTest {
       positiveCallback.get().onClick(mock(MaterialDialog.class), DialogAction.POSITIVE);
 
       assertNotNull(saveListener.get());
+      widgets.verify(() -> BaseActivity.notifyAppWidgets(any()), never());
 
       saveListener.get().onSaveFinished(null);
 

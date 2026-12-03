@@ -1513,7 +1513,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
           if (noteOriginal.get_id() != null) {
             new SaveNoteTask(false, noteOriginal, note, this::onSaveFinished)
                 .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, noteOriginal);
-            BaseActivity.notifyAppWidgets(mainActivity);
           } else {
             goHome();
           }

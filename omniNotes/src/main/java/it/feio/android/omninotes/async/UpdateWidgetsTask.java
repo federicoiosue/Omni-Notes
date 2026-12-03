@@ -38,13 +38,16 @@ public class UpdateWidgetsTask extends AsyncTask<Void, Void, Void> {
     return null;
   }
 
-  class WidgetUpdateSubscriber {
+  public class WidgetUpdateSubscriber {
 
     WidgetUpdateSubscriber() {
       EventBus.getDefault().register(this);
     }
 
     public void onEvent(NotesUpdatedEvent event) {
+      if (event.isWidgetRefreshHandled()) {
+        return;
+      }
       BaseActivity.notifyAppWidgets(context.get());
       EventBus.getDefault().unregister(this);
     }
