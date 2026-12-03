@@ -35,6 +35,7 @@ import android.os.Build.VERSION_CODES;
 import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
+import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.helpers.BuildHelper;
 import it.feio.android.omninotes.helpers.date.DateHelper;
 import it.feio.android.omninotes.models.Note;
@@ -150,6 +151,26 @@ public class ShortcutHelper {
 
     addIntent.setAction("com.android.launcher.action.UNINSTALL_SHORTCUT");
     context.sendBroadcast(addIntent);
+  }
+
+  /**
+   * Re-enables a pinned shortcut after its note is restored from trash. Pre-Oreo shortcuts are
+   * launcher-owned and can't be restored, and permanently deleted notes must stay disabled.
+   */
+  public static void enableShortcut(Context context, Note note) {
+    if (BuildHelper.isBelow(VERSION_CODES.O) || note.get_id() == null
+        || DbHelper.getInstance().getNote(note.get_id()) == null) {
+      return;
+    }
+    enableShortcutPostOreo(context, note);
+  }
+
+  @TargetApi(VERSION_CODES.O)
+  private static void enableShortcutPostOreo(Context context, Note note) {
+    ShortcutManager shortcutManager = context.getSystemService(ShortcutManager.class);
+    shortcutManager.getPinnedShortcuts().stream()
+        .filter(ps -> ps.getId().equals(String.valueOf(note.get_id())))
+        .forEach(ps -> shortcutManager.enableShortcuts(singletonList(ps.getId())));
   }
 
 }

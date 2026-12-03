@@ -1552,6 +1552,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
       ReminderHelper.removeReminder(getAppContext(), noteTmp);
     } else {
       ReminderHelper.addReminder(getAppContext(), note);
+      ShortcutHelper.enableShortcut(getAppContext(), noteTmp);
     }
     saveNote();
   }

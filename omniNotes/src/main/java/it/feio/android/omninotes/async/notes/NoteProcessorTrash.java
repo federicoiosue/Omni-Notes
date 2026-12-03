@@ -46,6 +46,7 @@ public class NoteProcessorTrash extends NoteProcessor {
           .cancel(String.valueOf(note.get_id()), 0);
     } else {
       ReminderHelper.addReminder(OmniNotes.getAppContext(), note);
+      ShortcutHelper.enableShortcut(OmniNotes.getAppContext(), note);
     }
     DbHelper.getInstance().trashNote(note, trash);
   }
