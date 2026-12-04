@@ -28,7 +28,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Notification;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.AsyncTask;
@@ -42,15 +44,19 @@ import it.feio.android.omninotes.SnoozeActivity;
 import it.feio.android.omninotes.async.bus.NotesUpdatedEvent;
 import it.feio.android.omninotes.async.notes.SaveNoteTask;
 import it.feio.android.omninotes.helpers.IntentHelper;
+import it.feio.android.omninotes.helpers.date.RecurrenceHelper;
 import it.feio.android.omninotes.helpers.notifications.NotificationChannels.NotificationChannelNames;
 import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Category;
 import it.feio.android.omninotes.models.Note;
+import it.feio.android.omninotes.receiver.AlarmReceiver;
 import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
 import it.feio.android.omninotes.utils.ReminderHelper;
 import java.util.Calendar;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -61,10 +67,33 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
   private static final long TIMEOUT = 5000;
   private static final long POLL_INTERVAL = 50;
   private static final String RECURRENCE = "FREQ=DAILY;COUNT=30;WKST=MO";
+  private static final int SNOOZE_DELAY_MINUTES = 10;
+  private static final long SNOOZE_DELAY_MILLIS = TimeUnit.MINUTES.toMillis(SNOOZE_DELAY_MINUTES);
 
   @Rule
   public ActivityTestRule<SnoozeActivity> activityRule =
       new ActivityTestRule<>(SnoozeActivity.class, false, false);
+
+  private NotificationManager notificationManager;
+
+  @Before
+  public void setUpSnoozeTests() {
+    Context context = ApplicationProvider.getApplicationContext();
+    notificationManager =
+        (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+    new NotificationsHelper(context).initNotificationChannels();
+    notificationManager.cancelAll();
+    setSnoozeDelayMinutes(SNOOZE_DELAY_MINUTES);
+  }
+
+  @After
+  public void cleanUpRemindersAndNotifications() {
+    Context context = ApplicationProvider.getApplicationContext();
+    for (Note note : dbHelper.getAllNotesWithReminder()) {
+      ReminderHelper.removeReminder(context, note);
+    }
+    notificationManager.cancelAll();
+  }
 
   @Test
   public void dismissingStaleReminderKeepsLatestCategoryAndContent() {
@@ -272,6 +301,109 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
   }
 
   @Test
+  public void snoozePersistsRequestedAlarmAndResetsFired() {
+    Context context = ApplicationProvider.getApplicationContext();
+    var category = new Category(9405L, "Work", "work category", "#123456");
+    dbHelper.updateCategory(category);
+    var note = createSnoozableNote("content");
+    note.setCategory(category);
+    dbHelper.updateNote(note, false);
+    String previousAlarm = note.getAlarm();
+    long previousLastModification = note.getLastModification();
+    long earliestSnooze = System.currentTimeMillis() + SNOOZE_DELAY_MILLIS;
+
+    awaitNoteUpdate(note, () -> launchReminderAction(ACTION_SNOOZE, new Note(note)));
+
+    long latestSnooze = System.currentTimeMillis() + SNOOZE_DELAY_MILLIS;
+    var reloaded = dbHelper.getNote(note.get_id());
+    long snoozedAlarm = Long.parseLong(reloaded.getAlarm());
+    assertTrue("Snooze time was not persisted",
+        snoozedAlarm >= earliestSnooze && snoozedAlarm <= latestSnooze);
+    assertNotEquals(previousAlarm, reloaded.getAlarm());
+    assertFalse(reloaded.isReminderFired());
+    assertEquals("content", reloaded.getContent());
+    assertEquals(category, reloaded.getCategory());
+    assertEquals(previousLastModification, reloaded.getLastModification().longValue());
+    assertTrue(ReminderHelper.checkReminder(context, reloaded));
+  }
+
+  @Test
+  public void snoozeThenEditAndFireKeepsCurrentContentAndReminder() {
+    Context context = ApplicationProvider.getApplicationContext();
+    setSnoozeDelayMinutes(120);
+    var note = createSnoozableNote("stale content");
+    awaitNoteUpdate(note, () -> launchReminderAction(ACTION_SNOOZE, new Note(note)));
+    var snoozed = dbHelper.getNote(note.get_id());
+    String snoozedAlarm = snoozed.getAlarm();
+    assertFalse(snoozed.isReminderFired());
+    var scheduledReminder = findScheduledReminder(context, snoozed);
+    assertNotNull("Snooze was not scheduled", scheduledReminder);
+
+    var edited = dbHelper.getNote(note.get_id());
+    edited.setContent("edited content");
+    dbHelper.updateNote(edited, false);
+    long editedLastModification = dbHelper.getNote(note.get_id()).getLastModification();
+    notificationManager.cancelAll();
+
+    awaitNoteUpdate(note, () -> sendReminder(scheduledReminder));
+
+    var reloaded = dbHelper.getNote(note.get_id());
+    assertEquals("edited content", reloaded.getContent());
+    assertEquals(snoozedAlarm, reloaded.getAlarm());
+    assertEquals(editedLastModification, reloaded.getLastModification().longValue());
+    var notification = waitForNotification(note.get_id());
+    assertNotNull("The snoozed reminder notification was not shown", notification);
+    assertEquals("edited content", notification.extras.getString(Notification.EXTRA_TEXT));
+  }
+
+  @Test
+  public void recurringSnoozePersistsRequestedAlarmThenAdvancesAfterFiring() {
+    Context context = ApplicationProvider.getApplicationContext();
+    var note = createSnoozableNote("recurring content", RECURRENCE);
+    long earliestSnooze = System.currentTimeMillis() + SNOOZE_DELAY_MILLIS;
+
+    awaitNoteUpdate(note, () -> launchReminderAction(ACTION_SNOOZE, new Note(note)));
+
+    long latestSnooze = System.currentTimeMillis() + SNOOZE_DELAY_MILLIS;
+    var snoozed = dbHelper.getNote(note.get_id());
+    long snoozedAlarm = Long.parseLong(snoozed.getAlarm());
+    assertTrue("Requested snooze was not persisted",
+        snoozedAlarm >= earliestSnooze && snoozedAlarm <= latestSnooze);
+    assertFalse(snoozed.isReminderFired());
+    assertEquals(RECURRENCE, snoozed.getRecurrenceRule());
+    var scheduledReminder = findScheduledReminder(context, snoozed);
+    assertNotNull("Requested snooze was not scheduled", scheduledReminder);
+
+    awaitNoteUpdate(note, () -> sendReminder(scheduledReminder));
+
+    var advanced = dbHelper.getNote(note.get_id());
+    long expectedNextReminder =
+        RecurrenceHelper.nextReminderFromRecurrenceRule(snoozedAlarm, snoozedAlarm, RECURRENCE);
+    assertEquals(expectedNextReminder, Long.parseLong(advanced.getAlarm()));
+    assertFalse(advanced.isReminderFired());
+    assertTrue(ReminderHelper.checkReminder(context, advanced));
+  }
+
+  @Test
+  public void scheduleAllRemindersRearmsSnoozedReminder() {
+    Context context = ApplicationProvider.getApplicationContext();
+    var note = createSnoozableNote("content");
+
+    awaitNoteUpdate(note, () -> launchReminderAction(ACTION_SNOOZE, new Note(note)));
+
+    var snoozed = dbHelper.getNote(note.get_id());
+    String snoozedAlarm = snoozed.getAlarm();
+    assertFalse(snoozed.isReminderFired());
+    ReminderHelper.removeReminder(context, snoozed);
+    assertFalse(ReminderHelper.checkReminder(context, snoozed));
+
+    ReminderHelper.scheduleAllReminders(context);
+
+    assertTrue(ReminderHelper.checkReminder(context, snoozed));
+    assertEquals(snoozedAlarm, dbHelper.getNote(note.get_id()).getAlarm());
+  }
+
+  @Test
   public void postponeWithRemovedAlarmDismissesWithoutCrashing() {
     var note = createRecurringNote("content");
     var staleNote = new Note(note);
@@ -394,6 +526,85 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
     }
+  }
+
+  private void setSnoozeDelayMinutes(int minutes) {
+    prefs.edit()
+        .putString("settings_notification_snooze_delay", String.valueOf(minutes))
+        .commit();
+  }
+
+  private Note createSnoozableNote(String content) {
+    return createSnoozableNote(content, null);
+  }
+
+  private Note createSnoozableNote(String content, String recurrenceRule) {
+    var note = new Note();
+    note.setTitle("Snoozed note");
+    note.setContent(content);
+    note.setAlarm(String.valueOf(Calendar.getInstance().getTimeInMillis() - 60_000));
+    note.setRecurrenceRule(recurrenceRule);
+    note = dbHelper.updateNote(note, false);
+    dbHelper.setReminderFired(note.get_id(), true);
+    return dbHelper.getNote(note.get_id());
+  }
+
+  private void awaitNoteUpdate(Note note, Runnable action) {
+    var latch = new CountDownLatch(1);
+    Long noteId = note.get_id();
+    Object subscriber = new Object() {
+      public void onEvent(NotesUpdatedEvent event) {
+        if (event.getNotes().stream().anyMatch(updated -> noteId.equals(updated.get_id()))) {
+          latch.countDown();
+        }
+      }
+    };
+    EventBus.getDefault().register(subscriber);
+    try {
+      action.run();
+      assertTrue("Note update did not complete", latch.await(TIMEOUT, TimeUnit.MILLISECONDS));
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new AssertionError("Interrupted waiting for note update", e);
+    } finally {
+      EventBus.getDefault().unregister(subscriber);
+    }
+  }
+
+  private PendingIntent findScheduledReminder(Context context, Note note) {
+    var intent = new Intent(context, AlarmReceiver.class);
+    return PendingIntent.getBroadcast(context, note.getCreation().intValue(), intent,
+        PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+  }
+
+  private void sendReminder(PendingIntent scheduledReminder) {
+    try {
+      scheduledReminder.send();
+    } catch (PendingIntent.CanceledException e) {
+      throw new AssertionError("Scheduled reminder was cancelled", e);
+    }
+  }
+
+  private Notification waitForNotification(long noteId) {
+    long deadline = System.currentTimeMillis() + TIMEOUT;
+    while (System.currentTimeMillis() < deadline) {
+      var notification = findNotification(noteId);
+      if (notification != null) {
+        return notification;
+      }
+      sleep(POLL_INTERVAL);
+    }
+    return findNotification(noteId);
+  }
+
+  private Notification findNotification(long noteId) {
+    for (var activeNotification : notificationManager.getActiveNotifications()) {
+      if (activeNotification.getId() == 0
+          && String.valueOf(noteId).equals(activeNotification.getTag())) {
+        return activeNotification.getNotification();
+      }
+    }
+    return null;
   }
 
   private Note runReminderUpdate(Note source) throws Exception {

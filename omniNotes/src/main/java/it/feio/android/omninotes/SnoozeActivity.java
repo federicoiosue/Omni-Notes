@@ -67,8 +67,9 @@ public class SnoozeActivity extends AppCompatActivity implements OnReminderPicke
   }
 
   private static void snoozeReminder(long reminder, Note note) {
-    ReminderHelper.addReminder(OmniNotes.getAppContext(), note, reminder);
-    ReminderHelper.showReminderMessage(note.getAlarm());
+    note.setAlarm(reminder);
+    SaveNoteTask.forSnooze().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, note);
+    ReminderHelper.showReminderMessage(String.valueOf(reminder));
   }
 
   @Override

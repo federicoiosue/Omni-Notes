@@ -51,6 +51,7 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
   private final Note editorSnapshot;
   private final boolean reminderOnly;
   private final boolean useCurrentReminder;
+  private final boolean advanceRecurrence;
   private final OnSaveFinishedListener saveFinishedListener;
   private boolean widgetDataChanged = true;
 
@@ -68,11 +69,12 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
 
   public SaveNoteTask(boolean updateLastModification, Note original, Note editorSnapshot,
       OnSaveFinishedListener saveFinishedListener) {
-    this(updateLastModification, original, editorSnapshot, false, false, saveFinishedListener);
+    this(updateLastModification, original, editorSnapshot, false, false, true,
+        saveFinishedListener);
   }
 
   private SaveNoteTask(boolean updateLastModification, Note original, Note editorSnapshot,
-      boolean reminderOnly, boolean useCurrentReminder,
+      boolean reminderOnly, boolean useCurrentReminder, boolean advanceRecurrence,
       OnSaveFinishedListener saveFinishedListener) {
     super();
     this.context = OmniNotes.getAppContext();
@@ -81,6 +83,7 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
     this.editorSnapshot = editorSnapshot;
     this.reminderOnly = reminderOnly;
     this.useCurrentReminder = useCurrentReminder;
+    this.advanceRecurrence = advanceRecurrence;
     this.saveFinishedListener = saveFinishedListener;
   }
 
@@ -92,7 +95,14 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
    *                           carried by the supplied note
    */
   public static SaveNoteTask forReminderUpdate(boolean useCurrentReminder) {
-    return new SaveNoteTask(false, null, null, true, useCurrentReminder, null);
+    return new SaveNoteTask(false, null, null, true, useCurrentReminder, true, null);
+  }
+
+  /**
+   * Saves an explicitly picked alarm without advancing its recurrence rule.
+   */
+  public static SaveNoteTask forSnooze() {
+    return new SaveNoteTask(false, null, null, true, false, false, null);
   }
 
   @Override
@@ -157,9 +167,11 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
       current.setAlarm(source.getAlarm());
       current.setRecurrenceRule(source.getRecurrenceRule());
     }
-    long nextReminder = RecurrenceHelper.nextReminderFromRecurrenceRule(current);
-    if (nextReminder > 0) {
-      current.setAlarm(nextReminder);
+    if (advanceRecurrence) {
+      long nextReminder = RecurrenceHelper.nextReminderFromRecurrenceRule(current);
+      if (nextReminder > 0) {
+        current.setAlarm(nextReminder);
+      }
     }
     if (DateUtils.isFuture(current.getAlarm())) {
       current.setReminderFired(false);
