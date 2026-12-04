@@ -21,15 +21,20 @@ import static androidx.test.espresso.Espresso.onData;
 import static androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
+import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 import static org.hamcrest.Matchers.allOf;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.view.View;
@@ -85,6 +90,45 @@ public class DetailTrashRestoreTest extends BaseEspressoTest {
     waitForRestore(note);
     assertFalse(dbHelper.getNote(note.get_id()).isTrashed());
     assertFalse(isPinnedNotificationActive(note));
+  }
+
+  @Test
+  public void pinningFromEditorUsesUnsavedTitleAndContent() {
+    var note = createTestNote("Saved title", "Saved content", 0);
+    notificationManager().cancelAll();
+    new NotificationsHelper(ApplicationProvider.getApplicationContext())
+        .initNotificationChannels();
+    selectNoteInList(0);
+    onView(isRoot()).perform(waitId(R.id.detail_title, TIMEOUT));
+    onView(withId(R.id.detail_title)).perform(replaceText("Unsaved title"), closeSoftKeyboard());
+    onView(withId(R.id.detail_content))
+        .perform(scrollTo(), replaceText("Unsaved content"), closeSoftKeyboard());
+
+    pinNoteFromEditor();
+
+    var notification = findPinnedNotification(note);
+    assertNotNull("Pinned notification was not shown", notification);
+    assertEquals("Unsaved title", notification.extras.getString(Notification.EXTRA_TITLE));
+    assertEquals("Unsaved content", notification.extras.getString(Notification.EXTRA_TEXT));
+  }
+
+  private void pinNoteFromEditor() {
+    try {
+      onView(withId(R.id.menu_pin_note)).perform(click());
+    } catch (NoMatchingViewException e) {
+      openActionBarOverflowOrOptionsMenu(getInstrumentation().getTargetContext());
+      onView(withText(R.string.pin_note)).perform(click());
+    }
+  }
+
+  private Notification findPinnedNotification(Note note) {
+    for (var activeNotification : notificationManager().getActiveNotifications()) {
+      if (activeNotification.getId() == 0
+          && String.valueOf(note.get_id()).equals(activeNotification.getTag())) {
+        return activeNotification.getNotification();
+      }
+    }
+    return null;
   }
 
   private void clickUntrash() {

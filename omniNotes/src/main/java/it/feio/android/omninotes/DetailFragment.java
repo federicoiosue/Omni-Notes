@@ -1920,10 +1920,15 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
       return;
     }
     
+    if (!(noteTmp.isLocked() && !noteTmp.isPasswordChecked())) {
+      noteTmp.setTitle(getNoteTitle());
+      noteTmp.setContent(getNoteContent());
+    }
+
     PendingIntent notifyIntent = IntentHelper
         .getNotePendingIntent(getContext(), SnoozeActivity.class, ACTION_PINNED, note);
 
-    Spanned[] titleAndContent = TextHelper.parseTitleAndContent(getContext(), note);
+    Spanned[] titleAndContent = TextHelper.parseTitleAndContent(getContext(), noteTmp);
     String pinnedTitle = titleAndContent[0].toString();
     String pinnedContent = titleAndContent[1].toString();
 

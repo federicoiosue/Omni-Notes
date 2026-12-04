@@ -36,8 +36,10 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
+import de.greenrobot.event.EventBus;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.SnoozeActivity;
+import it.feio.android.omninotes.async.bus.NotesUpdatedEvent;
 import it.feio.android.omninotes.async.notes.SaveNoteTask;
 import it.feio.android.omninotes.helpers.IntentHelper;
 import it.feio.android.omninotes.helpers.notifications.NotificationChannels.NotificationChannelNames;
@@ -47,6 +49,7 @@ import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
 import it.feio.android.omninotes.utils.ReminderHelper;
 import java.util.Calendar;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.Rule;
 import org.junit.Test;
@@ -84,6 +87,52 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
     var reloaded = dbHelper.getNote(note.get_id());
     assertEquals(category, reloaded.getCategory());
     assertEquals("current content with #work", reloaded.getContent());
+  }
+
+  @Test
+  public void doneWithNonRecurringStaleParcelKeepsCurrentContentCategoryAndLastModification()
+      throws Exception {
+    var category = new Category(9404L, "Work", "work category", "#123456");
+    dbHelper.updateCategory(category);
+    long creation = Calendar.getInstance().getTimeInMillis() - 10_000;
+    var note = new Note();
+    note.setTitle("Pinned");
+    note.setContent("stale content");
+    note.setCreation(creation);
+    note.setLastModification(creation);
+    note.setAlarm(String.valueOf(Calendar.getInstance().getTimeInMillis() + 60_000));
+    dbHelper.updateNote(note, false);
+    var staleNote = new Note(note);
+    showPinnedNotification(note);
+
+    var current = dbHelper.getNote(note.get_id());
+    current.setCategory(category);
+    current.setContent("current content");
+    dbHelper.updateNote(current, true);
+    long lastModification = dbHelper.getNote(note.get_id()).getLastModification();
+
+    var updateLatch = new CountDownLatch(1);
+    Object subscriber = new Object() {
+      public void onEvent(NotesUpdatedEvent event) {
+        if (event.getNotes().stream().anyMatch(n -> note.get_id().equals(n.get_id()))) {
+          updateLatch.countDown();
+        }
+      }
+    };
+    EventBus.getDefault().register(subscriber);
+    try {
+      launchDoneAction(staleNote);
+      assertTrue("Reminder update did not complete",
+          updateLatch.await(TIMEOUT, TimeUnit.MILLISECONDS));
+    } finally {
+      EventBus.getDefault().unregister(subscriber);
+    }
+
+    waitForNotificationDismissed(note.get_id());
+    var reloaded = dbHelper.getNote(note.get_id());
+    assertEquals("current content", reloaded.getContent());
+    assertEquals(category, reloaded.getCategory());
+    assertEquals(lastModification, reloaded.getLastModification().longValue());
   }
 
   @Test
