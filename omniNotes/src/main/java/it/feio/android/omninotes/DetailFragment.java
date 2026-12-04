@@ -357,8 +357,10 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   @Override
   public void onSaveInstanceState(Bundle outState) {
     if (noteTmp != null) {
-      noteTmp.setTitle(getNoteTitle());
-      noteTmp.setContent(getNoteContent());
+      if (!isNoteLockedAndUnverified()) {
+        noteTmp.setTitle(getNoteTitle());
+        noteTmp.setContent(getNoteContent());
+      }
       outState.putParcelable("noteTmp", noteTmp);
       outState.putParcelable("note", note);
       outState.putParcelable("noteOriginal", noteOriginal);
@@ -413,7 +415,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
       noteTmp = new Note(note);
     }
 
-    if (Boolean.TRUE.equals(noteTmp.isLocked()) && !noteTmp.isPasswordChecked()) {
+    if (isNoteLockedAndUnverified()) {
       checkNoteLock(noteTmp);
       return;
     }
@@ -1581,6 +1583,14 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
    * Save new notes, modify them or archive
    */
   void saveNote() {
+    if (isNoteLockedAndUnverified()) {
+      exitMessage = "";
+      if (goBack) {
+        goHome();
+      }
+      return;
+    }
+
     noteTmp.setTitle(getNoteTitle());
     noteTmp.setContent(getNoteContent());
 
@@ -1628,7 +1638,13 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
       note.setLatitude(noteTmp.getLatitude());
       note.setLongitude(noteTmp.getLongitude());
     }
-    return !noteTmp.isChanged(note) || (noteTmp.isLocked() && !noteTmp.isPasswordChecked());
+    return !noteTmp.isChanged(note) || isNoteLockedAndUnverified();
+  }
+
+  private boolean isNoteLockedAndUnverified() {
+    return noteTmp != null
+        && Boolean.TRUE.equals(noteTmp.isLocked())
+        && !noteTmp.isPasswordChecked();
   }
 
   /**
