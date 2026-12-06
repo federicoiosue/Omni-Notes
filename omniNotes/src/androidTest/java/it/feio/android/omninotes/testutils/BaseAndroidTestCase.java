@@ -137,12 +137,17 @@ public class BaseAndroidTestCase {
   }
 
   protected Note createTestNote(String title, String content, int attachmentsNumber) {
+    return createTestNote(title, content, attachmentsNumber,
+        Calendar.getInstance().getTimeInMillis());
+  }
+
+  protected Note createTestNote(String title, String content, int attachmentsNumber,
+      long creation) {
     Note note = new Note();
     note.setTitle(title);
     note.setContent(content);
-    long now = Calendar.getInstance().getTimeInMillis();
-    note.setCreation(now);
-    note.setLastModification(now);
+    note.setCreation(creation);
+    note.setLastModification(creation);
 
     for (int i = 0; i < attachmentsNumber; i++) {
       Attachment attachment = createTestAttachment("testAttachment" + i);

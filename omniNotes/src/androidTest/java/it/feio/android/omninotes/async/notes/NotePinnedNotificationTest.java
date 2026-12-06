@@ -18,10 +18,12 @@
 package it.feio.android.omninotes.async.notes;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.NotificationManager;
 import android.content.Context;
+import android.os.SystemClock;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.helpers.notifications.NotificationChannels.NotificationChannelNames;
@@ -41,6 +43,9 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class NotePinnedNotificationTest extends BaseAndroidTestCase {
 
+  private static final long TIMEOUT = 5000;
+  private static final long POLL_INTERVAL = 50;
+
   private NotificationManager notificationManager;
 
   @Before
@@ -59,7 +64,9 @@ public class NotePinnedNotificationTest extends BaseAndroidTestCase {
   @Test
   public void trashingNoteThroughProcessorDismissesPinnedNotification() {
     var note = createTestNote("Pinned trashed", "content", 0);
-    var otherNote = createTestNote("Pinned unrelated", "content", 0);
+    var otherNote = createTestNote("Pinned unrelated", "content", 0,
+        note.getCreation() + 1);
+    assertNotEquals("Notes must have distinct ids", note.get_id(), otherNote.get_id());
     showPinnedNotification(note);
     showPinnedNotification(otherNote);
     assertTrue(isPinnedNotificationActive(note));
@@ -67,14 +74,16 @@ public class NotePinnedNotificationTest extends BaseAndroidTestCase {
 
     new NoteProcessorTrash(List.of(note), true).processNote(note);
 
-    assertFalse(isPinnedNotificationActive(note));
+    waitForNotificationDismissed(note);
     assertTrue(isPinnedNotificationActive(otherNote));
   }
 
   @Test
   public void trashingNoteThroughSaveNoteTaskDismissesPinnedNotification() {
     var note = createTestNote("Pinned saved", "content", 0);
-    var otherNote = createTestNote("Pinned unrelated save", "content", 0);
+    var otherNote = createTestNote("Pinned unrelated save", "content", 0,
+        note.getCreation() + 1);
+    assertNotEquals("Notes must have distinct ids", note.get_id(), otherNote.get_id());
     showPinnedNotification(note);
     showPinnedNotification(otherNote);
     var original = new Note(note);
@@ -82,20 +91,22 @@ public class NotePinnedNotificationTest extends BaseAndroidTestCase {
 
     new SaveNoteTask(false, original, note, null).doInBackground(note);
 
-    assertFalse(isPinnedNotificationActive(note));
+    waitForNotificationDismissed(note);
     assertTrue(isPinnedNotificationActive(otherNote));
   }
 
   @Test
   public void permanentlyDeletingNoteDismissesPinnedNotification() {
     var note = createTestNote("Pinned deleted", "content", 0);
-    var otherNote = createTestNote("Pinned unrelated delete", "content", 0);
+    var otherNote = createTestNote("Pinned unrelated delete", "content", 0,
+        note.getCreation() + 1);
+    assertNotEquals("Notes must have distinct ids", note.get_id(), otherNote.get_id());
     showPinnedNotification(note);
     showPinnedNotification(otherNote);
 
     new NoteProcessorDelete(List.of(note)).processNote(note);
 
-    assertFalse(isPinnedNotificationActive(note));
+    waitForNotificationDismissed(note);
     assertTrue(isPinnedNotificationActive(otherNote));
   }
 
@@ -105,6 +116,17 @@ public class NotePinnedNotificationTest extends BaseAndroidTestCase {
             R.drawable.ic_stat_notification, note.getTitle(), null)
         .setMessage(note.getContent())
         .show(note.get_id());
+  }
+
+  private void waitForNotificationDismissed(Note note) {
+    long deadline = System.currentTimeMillis() + TIMEOUT;
+    while (System.currentTimeMillis() < deadline) {
+      if (!isPinnedNotificationActive(note)) {
+        return;
+      }
+      SystemClock.sleep(POLL_INTERVAL);
+    }
+    assertFalse("The pinned notification was not dismissed", isPinnedNotificationActive(note));
   }
 
   private boolean isPinnedNotificationActive(Note note) {
