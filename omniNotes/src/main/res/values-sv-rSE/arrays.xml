@@ -22,6 +22,7 @@
         <item>Påminnelser</item>
         <item>Papperskorg</item>
         <item>Okategoriserat</item>
+        <item>@string/favorites</item>
     </string-array>
     <string-array name="sortable_columns_human_readable">
         <item>Titel</item>

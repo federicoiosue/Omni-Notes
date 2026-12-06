@@ -22,6 +22,7 @@
         <item>Pripomienky</item>
         <item>Kôš</item>
         <item>Nekategorizované</item>
+        <item>@string/favorites</item>
     </string-array>
     <string-array name="sortable_columns_human_readable">
         <item>Názov</item>

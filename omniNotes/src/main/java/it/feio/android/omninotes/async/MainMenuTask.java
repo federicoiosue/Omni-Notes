@@ -121,7 +121,7 @@ public class MainMenuTask extends AsyncTask<Void, Void, List<NavigationItem>> {
     if (dynamicMenu) {
       dynamicNavigationLookupTable = DynamicNavigationLookupTable.getInstance();
     }
-    switch (i) {
+    switch (Navigation.getNavigationCode(i)) {
       case Navigation.REMINDERS:
         if (dynamicMenu && dynamicNavigationLookupTable.getReminders() == 0) {
           skippable = true;
@@ -141,6 +141,11 @@ public class MainMenuTask extends AsyncTask<Void, Void, List<NavigationItem>> {
         break;
       case Navigation.TRASH:
         if (dynamicMenu && dynamicNavigationLookupTable.getTrashed() == 0) {
+          skippable = true;
+        }
+        break;
+      case Navigation.FAVORITES:
+        if (dynamicMenu && dynamicNavigationLookupTable.getFavorites() == 0) {
           skippable = true;
         }
         break;

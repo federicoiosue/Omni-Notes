@@ -1033,6 +1033,10 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
         .setVisible(noteTmp.isChecklist() && mChecklistManager.getCheckedCount() > 0);
     menu.findItem(R.id.menu_lock).setVisible(!noteTmp.isLocked());
     menu.findItem(R.id.menu_unlock).setVisible(noteTmp.isLocked());
+    menu.findItem(R.id.menu_favorite)
+        .setVisible(!newNote && !noteTmp.isTrashed() && !noteTmp.isFavorite());
+    menu.findItem(R.id.menu_unfavorite)
+        .setVisible(!newNote && !noteTmp.isTrashed() && noteTmp.isFavorite());
     // If note is trashed only this options will be available from menu
     if (noteTmp.isTrashed()) {
       menu.findItem(R.id.menu_untrash).setVisible(true);
@@ -1113,6 +1117,12 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
       case R.id.menu_lock:
       case R.id.menu_unlock:
         lockNote();
+        break;
+      case R.id.menu_favorite:
+        favoriteNote(true);
+        break;
+      case R.id.menu_unfavorite:
+        favoriteNote(false);
         break;
       case R.id.menu_pin_note:
         pinNote();
@@ -1520,6 +1530,17 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
         }).build().show();
   }
 
+  private void favoriteNote(boolean favorite) {
+    if (noteTmp.get_id() == null) {
+      goHome();
+      return;
+    }
+
+    noteTmp.setFavorite(favorite);
+    mainActivity.supportInvalidateOptionsMenu();
+    saveNote();
+  }
+
   @SuppressLint("NewApi")
   private void archiveNote(boolean archive) {
     // Simply go back if is a new note
@@ -1656,6 +1677,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
     baseline.setArchived(noteTmp.isArchived());
     baseline.setTrashed(noteTmp.isTrashed());
     baseline.setLocked(noteTmp.isLocked());
+    baseline.setFavorite(noteTmp.isFavorite());
     return noteTmp.isChanged(baseline);
   }
 

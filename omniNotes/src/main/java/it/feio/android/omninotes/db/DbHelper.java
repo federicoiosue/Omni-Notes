@@ -77,7 +77,7 @@ public class DbHelper extends SQLiteOpenHelper {
 
   // Database name
   // Database version aligned if possible to software version
-  private static final int DATABASE_VERSION = 625;
+  private static final int DATABASE_VERSION = 660;
   // Sql query file directory
   private static final String SQL_DIR = "sql";
 
@@ -100,6 +100,7 @@ public class DbHelper extends SQLiteOpenHelper {
   public static final String KEY_CATEGORY = "category_id";
   public static final String KEY_LOCKED = "locked";
   public static final String KEY_CHECKLIST = "checklist";
+  public static final String KEY_FAVORITE = "favorite";
 
   // Attachments table name
   public static final String TABLE_ATTACHMENTS = "attachments";
@@ -284,6 +285,7 @@ public class DbHelper extends SQLiteOpenHelper {
     values.put(KEY_CATEGORY, note.getCategory() != null ? note.getCategory().getId() : null);
     values.put(KEY_LOCKED, note.isLocked() != null && note.isLocked());
     values.put(KEY_CHECKLIST, note.isChecklist() != null && note.isChecklist());
+    values.put(KEY_FAVORITE, note.isFavorite());
 
     db.insertWithOnConflict(TABLE_NOTES, KEY_ID, values, CONFLICT_REPLACE);
     LogDelegate.d("Updated note titled '" + note.getTitle() + "'");
@@ -383,6 +385,8 @@ public class DbHelper extends SQLiteOpenHelper {
           return getNotesTrashed();
         case Navigation.UNCATEGORIZED:
           return getNotesUncategorized();
+        case Navigation.FAVORITES:
+          return getFavoriteNotes();
         case Navigation.CATEGORY:
           return getNotesByCategory(Navigation.getCategory());
         default:
@@ -398,7 +402,7 @@ public class DbHelper extends SQLiteOpenHelper {
   public List<Note> getNotesActive() {
     String whereCondition =
         " WHERE " + KEY_ARCHIVED + " IS NOT 1 AND " + KEY_TRASHED + " IS NOT 1 ";
-    return getNotes(whereCondition, true);
+    return getNotes(whereCondition, true, true);
   }
 
 
@@ -414,11 +418,29 @@ public class DbHelper extends SQLiteOpenHelper {
   }
 
 
+  public List<Note> getFavoriteNotes() {
+    String whereCondition = " WHERE " + KEY_FAVORITE + " = 1"
+        + " AND " + KEY_TRASHED + " IS NOT 1";
+    return getNotes(whereCondition, true, true);
+  }
+
+
+  public int getFavoriteNotesCount() {
+    String sql = "SELECT COUNT(*)"
+        + " FROM " + TABLE_NOTES
+        + " WHERE " + KEY_FAVORITE + " = 1"
+        + " AND " + KEY_TRASHED + " IS NOT 1";
+    try (Cursor cursor = getDatabase().rawQuery(sql, null)) {
+      return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+    }
+  }
+
+
   public List<Note> getNotesUncategorized() {
     String whereCondition = " WHERE "
         + "(" + KEY_CATEGORY_ID + " IS NULL OR " + KEY_CATEGORY_ID + " == 0) "
         + "AND " + KEY_TRASHED + " IS NOT 1";
-    return getNotes(whereCondition, true);
+    return getNotes(whereCondition, true, true);
   }
 
 
@@ -433,6 +455,11 @@ public class DbHelper extends SQLiteOpenHelper {
    * Common method for notes retrieval. It accepts a query to perform and returns matching records.
    */
   public List<Note> getNotes(String whereCondition, boolean order) {
+    return getNotes(whereCondition, order, false);
+  }
+
+
+  private List<Note> getNotes(String whereCondition, boolean order, boolean favoriteFirst) {
     List<Note> noteList = new ArrayList<>();
 
     String sortColumn = "";
@@ -472,6 +499,7 @@ public class DbHelper extends SQLiteOpenHelper {
         + KEY_ADDRESS + ","
         + KEY_LOCKED + ","
         + KEY_CHECKLIST + ","
+        + KEY_FAVORITE + ","
         + KEY_CATEGORY + ","
         + KEY_CATEGORY_NAME + ","
         + KEY_CATEGORY_DESCRIPTION + ","
@@ -479,7 +507,8 @@ public class DbHelper extends SQLiteOpenHelper {
         + " FROM " + TABLE_NOTES
         + " LEFT JOIN " + TABLE_CATEGORY + " USING( " + KEY_CATEGORY + ") "
         + whereCondition
-        + (order ? " ORDER BY " + sortColumn + " COLLATE NOCASE " + sortOrder : "");
+        + (order ? " ORDER BY " + (favoriteFirst ? KEY_FAVORITE + " DESC, " : "")
+        + sortColumn + " COLLATE NOCASE " + sortOrder : "");
 
     LogDelegate.v("Query: " + query);
 
@@ -505,6 +534,7 @@ public class DbHelper extends SQLiteOpenHelper {
           note.setAddress(cursor.getString(i++));
           note.setLocked("1".equals(cursor.getString(i++)));
           note.setChecklist("1".equals(cursor.getString(i++)));
+          note.setFavorite("1".equals(cursor.getString(i++)));
 
           // Eventual decryption of content
           if (Boolean.TRUE.equals(note.isLocked())) {
@@ -615,6 +645,7 @@ public class DbHelper extends SQLiteOpenHelper {
         + (navigation == Navigation.UNCATEGORIZED ? " AND (" + KEY_CATEGORY + " IS NULL OR "
         + KEY_CATEGORY_ID
         + " == 0) " : "")
+        + (navigation == Navigation.FAVORITES ? " AND " + KEY_FAVORITE + " = 1" : "")
         + (checkNavigation(Navigation.REMINDERS) ? " AND " + KEY_REMINDER
         + " IS NOT NULL" : "")
         + " AND ("
@@ -732,7 +763,7 @@ public class DbHelper extends SQLiteOpenHelper {
           + KEY_CATEGORY_ID + " = " + categoryId
           + " AND " + KEY_TRASHED + " IS NOT 1"
           + (filterArchived ? " AND " + KEY_ARCHIVED + " IS NOT 1" : "");
-      notes = getNotes(whereCondition, true);
+      notes = getNotes(whereCondition, true, true);
     } catch (NumberFormatException e) {
       notes = getAllNotes(true);
     }
@@ -1148,6 +1179,21 @@ public class DbHelper extends SQLiteOpenHelper {
     int updatedRows = getDatabase(true).update(TABLE_NOTES, values,
         KEY_ID + " = ? AND " + KEY_TRASHED + " IS NOT 1",
         new String[]{String.valueOf(note.get_id())});
+    return updatedRows > 0;
+  }
+
+
+  /**
+   * Updates only the favorite flag, leaving content and metadata untouched.
+   *
+   * @return false when the note no longer exists or is trashed
+   */
+  public boolean updateNoteFavorite(long noteId, boolean favorite) {
+    ContentValues values = new ContentValues();
+    values.put(KEY_FAVORITE, favorite);
+    int updatedRows = getDatabase(true).update(TABLE_NOTES, values,
+        KEY_ID + " = ? AND " + KEY_TRASHED + " IS NOT 1",
+        new String[]{String.valueOf(noteId)});
     return updatedRows > 0;
   }
 

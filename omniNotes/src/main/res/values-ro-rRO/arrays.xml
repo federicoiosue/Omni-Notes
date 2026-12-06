@@ -22,6 +22,7 @@
         <item>Mementouri</item>
         <item>Coş de gunoi</item>
         <item>Necategorisite</item>
+        <item>@string/favorites</item>
     </string-array>
     <string-array name="sortable_columns_human_readable">
         <item>Titlu</item>

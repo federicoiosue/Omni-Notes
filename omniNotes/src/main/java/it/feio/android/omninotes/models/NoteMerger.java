@@ -50,6 +50,9 @@ public final class NoteMerger {
     if (Objects.equals(editor.isLocked(), original.isLocked())) {
       merged.setLocked(current.isLocked());
     }
+    if (Objects.equals(editor.isFavorite(), original.isFavorite())) {
+      merged.setFavorite(current.isFavorite());
+    }
     return merged;
   }
 
