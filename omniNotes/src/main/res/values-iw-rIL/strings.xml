@@ -143,6 +143,11 @@
     <string name="expanded_view">תצוגה מורחבת</string>
     <string name="add_shortcut">הוספת קיצור דרך</string>
     <string name="shortcut_added">קיצור דרך התווסף לעמוד הבית</string>
+    <string name="favorites">מועדפים</string>
+    <string name="add_favorite">הוספה למועדפים</string>
+    <string name="remove_favorite">הסרה מהמועדפים</string>
+    <string name="favorite_added">נוסף למועדפים</string>
+    <string name="favorite_removed">הוסר מהמועדפים</string>
     <string name="shortcut_note_deleted">קיצור הדרך מוביל להערה שנמחקה</string>
     <string name="widget_simple_description">וידג\'ט פשוט עם כפתורים</string>
     <string name="widget_list_description">וידג\'ט עם כפתורים ורשימה נגללת</string>

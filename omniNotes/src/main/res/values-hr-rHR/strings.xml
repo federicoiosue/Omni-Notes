@@ -147,6 +147,11 @@
     <string name="expanded_view">Proširen prikaz</string>
     <string name="add_shortcut">Dodaj prečac</string>
     <string name="shortcut_added">Prečac dodan na početni zaslon</string>
+    <string name="favorites">Favoriti</string>
+    <string name="add_favorite">Dodaj u favorite</string>
+    <string name="remove_favorite">Ukloni iz favorita</string>
+    <string name="favorite_added">Dodano u favorite</string>
+    <string name="favorite_removed">Uklonjeno iz favorita</string>
     <string name="shortcut_note_deleted">Prečac vodi do obrisane bilješke</string>
     <string name="widget_simple_description">Jednostavan widget s gumbićima</string>
     <string name="widget_list_description">Widget s listajućim popisom i gumbićima</string>

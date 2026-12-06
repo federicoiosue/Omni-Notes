@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Verknüpfung nicht mehr gültig</string>
     <string name="pin_note">Notiz anheften</string>
     <string name="pined_note">Angepinnte Notiz als Benachrichtigung</string>
+    <string name="favorites">Favoriten</string>
+    <string name="add_favorite">Zu Favoriten hinzufügen</string>
+    <string name="remove_favorite">Aus Favoriten entfernen</string>
+    <string name="favorite_added">Zu Favoriten hinzugefügt</string>
+    <string name="favorite_removed">Aus Favoriten entfernt</string>
     <string name="shortcut_note_deleted">Die Verknüpfung verweist auf eine gelöschte Notiz</string>
     <string name="widget_simple_description">Einfaches Widget mit Tasten</string>
     <string name="widget_list_description">Scrollbare Liste mit Tasten</string>

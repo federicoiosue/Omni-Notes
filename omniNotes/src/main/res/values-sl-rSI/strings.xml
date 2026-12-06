@@ -153,6 +153,11 @@
     <string name="grid_view">Mrežni pogled</string>
     <string name="add_shortcut">Dodaj bližnjico</string>
     <string name="shortcut_added">Bližnjica dodana na namizje</string>
+    <string name="favorites">Priljubljene</string>
+    <string name="add_favorite">Dodaj med priljubljene</string>
+    <string name="remove_favorite">Odstrani iz priljubljenih</string>
+    <string name="favorite_added">Dodano med priljubljene</string>
+    <string name="favorite_removed">Odstranjeno iz priljubljenih</string>
     <string name="shortcut_note_deleted">Ta bližnjica vodi do izbrisane beležke</string>
     <string name="widget_simple_description">Preprost gradnik z gumbi</string>
     <string name="widget_list_description">Gradnik s pomakljivim seznamom</string>

@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">ショートカットはもう有効ではありません</string>
     <string name="pin_note">メモをピン留めする</string>
     <string name="pined_note">通知としてピン留めされたノート</string>
+    <string name="favorites">お気に入り</string>
+    <string name="add_favorite">お気に入りに追加</string>
+    <string name="remove_favorite">お気に入りから削除</string>
+    <string name="favorite_added">お気に入りに追加しました</string>
+    <string name="favorite_removed">お気に入りから削除しました</string>
     <string name="shortcut_note_deleted">ショートカットは削除済のノートを指しています</string>
     <string name="widget_simple_description">ボタンのあるシンプルなウィジェット</string>
     <string name="widget_list_description">ボタンのあるスクロール リスト ウィジェット</string>

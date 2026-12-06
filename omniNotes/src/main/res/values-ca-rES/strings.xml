@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">La drecera ja no és vàlida</string>
     <string name="pin_note">Fixa la nota</string>
     <string name="pined_note">Nota fixada com a notificació</string>
+    <string name="favorites">Preferits</string>
+    <string name="add_favorite">Afegeix als preferits</string>
+    <string name="remove_favorite">Treu dels preferits</string>
+    <string name="favorite_added">Afegit als preferits</string>
+    <string name="favorite_removed">Tret dels preferits</string>
     <string name="shortcut_note_deleted">La drecera apunta a una nota suprimida</string>
     <string name="widget_simple_description">Giny simple amb botons</string>
     <string name="widget_list_description">Giny de llistat desplaçable amb botons</string>
