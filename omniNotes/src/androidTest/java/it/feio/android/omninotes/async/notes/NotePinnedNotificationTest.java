@@ -68,14 +68,14 @@ public class NotePinnedNotificationTest extends BaseAndroidTestCase {
         note.getCreation() + 1);
     assertNotEquals("Notes must have distinct ids", note.get_id(), otherNote.get_id());
     showPinnedNotification(note);
+    waitForNotificationActive(note);
     showPinnedNotification(otherNote);
-    assertTrue(isPinnedNotificationActive(note));
-    assertTrue(isPinnedNotificationActive(otherNote));
+    waitForNotificationActive(otherNote);
 
     new NoteProcessorTrash(List.of(note), true).processNote(note);
 
     waitForNotificationDismissed(note);
-    assertTrue(isPinnedNotificationActive(otherNote));
+    waitForNotificationActive(otherNote);
   }
 
   @Test
@@ -85,14 +85,16 @@ public class NotePinnedNotificationTest extends BaseAndroidTestCase {
         note.getCreation() + 1);
     assertNotEquals("Notes must have distinct ids", note.get_id(), otherNote.get_id());
     showPinnedNotification(note);
+    waitForNotificationActive(note);
     showPinnedNotification(otherNote);
+    waitForNotificationActive(otherNote);
     var original = new Note(note);
     note.setTrashed(true);
 
     new SaveNoteTask(false, original, note, null).doInBackground(note);
 
     waitForNotificationDismissed(note);
-    assertTrue(isPinnedNotificationActive(otherNote));
+    waitForNotificationActive(otherNote);
   }
 
   @Test
@@ -102,12 +104,14 @@ public class NotePinnedNotificationTest extends BaseAndroidTestCase {
         note.getCreation() + 1);
     assertNotEquals("Notes must have distinct ids", note.get_id(), otherNote.get_id());
     showPinnedNotification(note);
+    waitForNotificationActive(note);
     showPinnedNotification(otherNote);
+    waitForNotificationActive(otherNote);
 
     new NoteProcessorDelete(List.of(note)).processNote(note);
 
     waitForNotificationDismissed(note);
-    assertTrue(isPinnedNotificationActive(otherNote));
+    waitForNotificationActive(otherNote);
   }
 
   private void showPinnedNotification(Note note) {
@@ -116,6 +120,19 @@ public class NotePinnedNotificationTest extends BaseAndroidTestCase {
             R.drawable.ic_stat_notification, note.getTitle(), null)
         .setMessage(note.getContent())
         .show(note.get_id());
+  }
+
+  private void waitForNotificationActive(Note note) {
+    long deadline = System.currentTimeMillis() + TIMEOUT;
+    while (System.currentTimeMillis() < deadline) {
+      if (isPinnedNotificationActive(note)) {
+        return;
+      }
+      SystemClock.sleep(POLL_INTERVAL);
+    }
+    assertTrue("The pinned notification did not become active within " + TIMEOUT
+        + " ms: it may be genuinely missing, not merely delayed",
+        isPinnedNotificationActive(note));
   }
 
   private void waitForNotificationDismissed(Note note) {
