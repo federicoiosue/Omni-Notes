@@ -43,6 +43,7 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.provider.MediaStore;
 import androidx.test.espresso.NoMatchingViewException;
+import androidx.test.espresso.PerformException;
 import androidx.test.espresso.intent.Intents;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -188,12 +189,13 @@ public class AttachmentReaddAfterDeleteTest extends BaseEspressoTest {
   private void deleteAllAttachments() {
     long deadline = System.currentTimeMillis() + TIMEOUT_MS;
     while (true) {
-      onData(anything()).inAdapterView(withId(R.id.gridview)).atPosition(0).perform(longClick());
       try {
+        onData(anything()).inAdapterView(withId(R.id.gridview)).atPosition(0).perform(longClick());
         onView(withText("Delete All")).perform(click());
         break;
-      } catch (NoMatchingViewException e) {
-        // The trailing touch of the long-click can dismiss the popup as soon as it appears.
+      } catch (NoMatchingViewException | PerformException e) {
+        // Thumbnail loading can rebind the grid item during the long-click, and its trailing
+        // touch can dismiss the popup as soon as it appears.
         if (System.currentTimeMillis() >= deadline) {
           throw e;
         }
