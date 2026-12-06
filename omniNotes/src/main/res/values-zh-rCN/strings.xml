@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">快捷方式不再有效</string>
     <string name="pin_note">置顶笔记</string>
     <string name="pined_note">已置顶的便笺为通知</string>
+    <string name="favorites">收藏</string>
+    <string name="add_favorite">添加到收藏</string>
+    <string name="remove_favorite">从收藏中移除</string>
+    <string name="favorite_added">已添加到收藏</string>
+    <string name="favorite_removed">已从收藏中移除</string>
     <string name="shortcut_note_deleted">快捷方式指向的记事已删除</string>
     <string name="widget_simple_description">带按钮的简单小部件</string>
     <string name="widget_list_description">带按钮的可滚动列表小部件</string>

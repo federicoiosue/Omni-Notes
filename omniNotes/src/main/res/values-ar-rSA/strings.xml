@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">الاختصار غير صالح بعد الآن</string>
     <string name="pin_note">تثبيت ملاحظة</string>
     <string name="pined_note">تم تثبيت الملاحظة كإشعار</string>
+    <string name="favorites">المفضلة</string>
+    <string name="add_favorite">إضافة إلى المفضلة</string>
+    <string name="remove_favorite">إزالة من المفضلة</string>
+    <string name="favorite_added">تمت الإضافة إلى المفضلة</string>
+    <string name="favorite_removed">تمت الإزالة من المفضلة</string>
     <string name="shortcut_note_deleted">الاختصار ينتمي الي مدونات محذوفة</string>
     <string name="widget_simple_description">اداة مبسطة مع ازرار</string>
     <string name="widget_list_description">اداة بتمرير القائمة مع ازرار</string>

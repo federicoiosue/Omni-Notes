@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Ярлик не дійсний</string>
     <string name="pin_note">Закріпити записку</string>
     <string name="pined_note">Закріплена нотатка як сповіщення</string>
+    <string name="favorites">Обране</string>
+    <string name="add_favorite">Додати до обраного</string>
+    <string name="remove_favorite">Вилучити з обраного</string>
+    <string name="favorite_added">Додано до обраного</string>
+    <string name="favorite_removed">Вилучено з обраного</string>
     <string name="shortcut_note_deleted">Ярличок пов\'язаний із видаленою нотаткою</string>
     <string name="widget_simple_description">Зручний віджет з кнопками</string>
     <string name="widget_list_description">Прокручуваний віджет з кнопками</string>

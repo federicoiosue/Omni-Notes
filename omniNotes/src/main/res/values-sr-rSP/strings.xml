@@ -159,6 +159,11 @@
     <string name="shortcut_disabled">Пречица није више исправна</string>
     <string name="pin_note">Закачи белешку</string>
     <string name="pined_note">Белешка закачена у обавештења</string>
+    <string name="favorites">Омиљене</string>
+    <string name="add_favorite">Додај у омиљене</string>
+    <string name="remove_favorite">Уклони из омиљених</string>
+    <string name="favorite_added">Додато у омиљене</string>
+    <string name="favorite_removed">Уклоњено из омиљених</string>
     <string name="shortcut_note_deleted">Пречица указује на избрисану белешку</string>
     <string name="widget_simple_description">Једноставан виџет с дугмадима</string>
     <string name="widget_list_description">Клизајућа листа са дугмадима</string>

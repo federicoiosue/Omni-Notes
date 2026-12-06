@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Ярлык больше не действителен</string>
     <string name="pin_note">Закрепить заметку</string>
     <string name="pined_note">Заметьте, как уведомление</string>
+    <string name="favorites">Избранное</string>
+    <string name="add_favorite">Добавить в избранное</string>
+    <string name="remove_favorite">Удалить из избранного</string>
+    <string name="favorite_added">Добавлено в избранное</string>
+    <string name="favorite_removed">Удалено из избранного</string>
     <string name="shortcut_note_deleted">Ярлык ссылается на отсутствующую заметку</string>
     <string name="widget_simple_description">Простой кнопочный виджет</string>
     <string name="widget_list_description">Прокручиваемый список с кнопками</string>

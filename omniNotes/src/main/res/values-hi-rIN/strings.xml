@@ -150,6 +150,11 @@
     <string name="grid_view">ग्रिड दृश्य</string>
     <string name="add_shortcut">शॉर्टकट जोड़ें</string>
     <string name="shortcut_added">शॉर्टकट घर स्क्रीन में जुड़ गया हे</string>
+    <string name="favorites">पसंदीदा</string>
+    <string name="add_favorite">पसंदीदा में जोड़ें</string>
+    <string name="remove_favorite">पसंदीदा से हटाएँ</string>
+    <string name="favorite_added">पसंदीदा में जोड़ा गया</string>
+    <string name="favorite_removed">पसंदीदा से हटाया गया</string>
     <string name="shortcut_note_deleted">ये शॉर्टकट हटाये गए नोट को पॉइंट कर रहा हे</string>
     <string name="widget_simple_description">बटन के साथ सरल विजेट</string>
     <string name="widget_list_description">बटन के साथ स्क्रॉल करने योग्य सूची विजेट</string>

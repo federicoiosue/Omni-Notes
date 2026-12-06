@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Raccourci non valide plus</string>
     <string name="pin_note">Épingler la note</string>
     <string name="pined_note">Note épinglée comme notification</string>
+    <string name="favorites">Favoris</string>
+    <string name="add_favorite">Ajouter aux favoris</string>
+    <string name="remove_favorite">Supprimer des favoris</string>
+    <string name="favorite_added">Ajouté aux favoris</string>
+    <string name="favorite_removed">Supprimé des favoris</string>
     <string name="shortcut_note_deleted">Le raccourci pointe vers une note supprimée</string>
     <string name="widget_simple_description">Simple widget avec boutons</string>
     <string name="widget_list_description">Widget avec liste déroulante et boutons</string>

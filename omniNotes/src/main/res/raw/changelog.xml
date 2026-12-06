@@ -18,6 +18,12 @@
 
   <changelogversion
     changeDate="Dec 6, 2026"
+    versionName="6.6.0">
+    <changelogtext>[b]New![/b] Mark notes as favorites to keep them at the top of the list and quickly find them from the navigation menu</changelogtext>
+  </changelogversion>
+
+  <changelogversion
+    changeDate="Dec 6, 2026"
     versionName="6.5.2">
     <changelogtext>[u]Fix[/u] Pinned notifications show the current note and disappear when it is trashed or deleted</changelogtext>
     <changelogtext>[u]Fix[/u] Reminders keep the chosen time and no longer use old note content or come back after deletion or backup restore</changelogtext>

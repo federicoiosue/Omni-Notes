@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Pikakuvake ei ole enää kelvollinen</string>
     <string name="pin_note">Kiinnitä merkintä</string>
     <string name="pined_note">Kiinnitetty merkintä ilmoitukseksi</string>
+    <string name="favorites">Suosikit</string>
+    <string name="add_favorite">Lisää suosikkeihin</string>
+    <string name="remove_favorite">Poista suosikeista</string>
+    <string name="favorite_added">Lisätty suosikkeihin</string>
+    <string name="favorite_removed">Poistettu suosikeista</string>
     <string name="shortcut_note_deleted">Pikakuvake viittaa poistettuun merkintään</string>
     <string name="widget_simple_description">Yksinkertainen pienoisohjelma napeilla</string>
     <string name="widget_list_description">Vieritettävä lista -pienoisohjelma napeilla</string>

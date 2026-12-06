@@ -153,6 +153,11 @@
     <string name="grid_view">Tampilan berkisi</string>
     <string name="add_shortcut">Tambahkan jalan pintas</string>
     <string name="shortcut_added">Jalan pintas ditambahkan ke homescreen</string>
+    <string name="favorites">Favorit</string>
+    <string name="add_favorite">Tambahkan ke favorit</string>
+    <string name="remove_favorite">Hapus dari favorit</string>
+    <string name="favorite_added">Ditambahkan ke favorit</string>
+    <string name="favorite_removed">Dihapus dari favorit</string>
     <string name="shortcut_note_deleted">Titik jalan pintas untuk menghapus catatan</string>
     <string name="widget_simple_description">Widget simpel dengan tombol</string>
     <string name="widget_list_description">Daftar widget menggulir dengan tombol</string>

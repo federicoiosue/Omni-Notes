@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Μη έγκυρη συντόμευση</string>
     <string name="pin_note">Καρφίτσωμα σημείωσης</string>
     <string name="pined_note">Καρφιτσωμένη σημείωση ως ειδοποίηση</string>
+    <string name="favorites">Αγαπημένα</string>
+    <string name="add_favorite">Προσθήκη στα αγαπημένα</string>
+    <string name="remove_favorite">Αφαίρεση από τα αγαπημένα</string>
+    <string name="favorite_added">Προστέθηκε στα αγαπημένα</string>
+    <string name="favorite_removed">Αφαιρέθηκε από τα αγαπημένα</string>
     <string name="shortcut_note_deleted">Η συντόμευση παραπέμπει σε διεγραμμένη σημείωση</string>
     <string name="widget_simple_description">Απλό γραφικό οθόνης με κουμπιά</string>
     <string name="widget_list_description">Γραφικό οθόνης κυλιόμενης λίστας με κουμπιά</string>
