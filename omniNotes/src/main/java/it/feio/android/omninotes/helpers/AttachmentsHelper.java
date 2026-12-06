@@ -62,21 +62,39 @@ public class AttachmentsHelper {
   public static List<Attachment> getRemovedAttachments(Note note) {
     List<Attachment> removedAttachments = new ArrayList<>();
     for (Attachment oldAttachment : note.getAttachmentsListOld()) {
-      if (oldAttachment.getId() == null) {
-        if (!note.getAttachmentsList().contains(oldAttachment)) {
-          removedAttachments.add(oldAttachment);
-        }
-      } else if (!containsAttachmentWithId(note.getAttachmentsList(), oldAttachment.getId())) {
+      if (!containsAttachment(note.getAttachmentsList(), oldAttachment)) {
         removedAttachments.add(oldAttachment);
       }
     }
     return removedAttachments;
   }
 
+  /**
+   * Returns current attachments that were not present in the saved list. Identity is based on the
+   * attachment id, because parcel-restored copies are different Java instances.
+   */
+  public static List<Attachment> getAddedAttachments(List<Attachment> savedAttachments,
+      List<Attachment> currentAttachments) {
+    List<Attachment> addedAttachments = new ArrayList<>();
+    for (Attachment currentAttachment : currentAttachments) {
+      if (!containsAttachment(savedAttachments, currentAttachment)) {
+        addedAttachments.add(currentAttachment);
+      }
+    }
+    return addedAttachments;
+  }
+
   public static void retainOnlyRemovedAttachments(Note note) {
     List<Attachment> removedAttachments = getRemovedAttachments(note);
     note.getAttachmentsListOld().clear();
     note.getAttachmentsListOld().addAll(removedAttachments);
+  }
+
+  private static boolean containsAttachment(List<Attachment> attachments, Attachment candidate) {
+    if (candidate.getId() == null) {
+      return attachments.contains(candidate);
+    }
+    return containsAttachmentWithId(attachments, candidate.getId());
   }
 
   private static boolean containsAttachmentWithId(List<Attachment> attachments, Long id) {

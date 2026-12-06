@@ -1498,12 +1498,11 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
         .content(R.string.undo_changes_note_confirmation)
         .positiveText(R.string.ok)
         .onPositive((dialog, which) -> {
-          if (!noteTmp.getAttachmentsList().equals(note.getAttachmentsList())) {
-            for (Attachment newAttachment : noteTmp.getAttachmentsList()) {
-              if (!note.getAttachmentsList().contains(newAttachment)) {
-                StorageHelper.delete(mainActivity, newAttachment.getUri().getPath());
-              }
-            }
+          List<Attachment> savedAttachments = new ArrayList<>(noteOriginal.getAttachmentsList());
+          savedAttachments.addAll(note.getAttachmentsList());
+          for (Attachment newAttachment : AttachmentsHelper.getAddedAttachments(
+              savedAttachments, noteTmp.getAttachmentsList())) {
+            StorageHelper.delete(mainActivity, newAttachment.getUri().getPath());
           }
 
           goBack = true;
