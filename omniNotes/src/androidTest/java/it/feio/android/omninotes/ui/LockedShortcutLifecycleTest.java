@@ -41,12 +41,11 @@ import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
-import android.view.KeyEvent;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.rule.ActivityTestRule;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
+import androidx.test.uiautomator.UiDevice;
 import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
@@ -195,7 +194,7 @@ public class LockedShortcutLifecycleTest extends BaseAndroidTestCase {
   }
 
   private static void pressHome() {
-    getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_HOME);
+    UiDevice.getInstance(getInstrumentation()).pressHome();
   }
 
   private static void returnToApp() {
@@ -225,13 +224,7 @@ public class LockedShortcutLifecycleTest extends BaseAndroidTestCase {
   }
 
   private static void waitForBackground(Activity activity) {
-    // Below API 28 HOME on the dialog-themed PasswordActivity only pauses MainActivity instead
-    // of reliably stopping it.
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-      waitForActivityStage(activity, Stage.STOPPED, Stage.PAUSED);
-    } else {
-      waitForActivityStage(activity, Stage.STOPPED);
-    }
+    waitForActivityStage(activity, Stage.STOPPED);
   }
 
   private static void waitForActivityStage(Activity activity, Stage... stages) {
