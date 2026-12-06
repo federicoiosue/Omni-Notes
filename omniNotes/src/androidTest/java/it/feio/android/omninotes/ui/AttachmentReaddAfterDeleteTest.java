@@ -21,7 +21,6 @@ import static androidx.test.espresso.Espresso.onData;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
-import static androidx.test.espresso.action.ViewActions.longClick;
 import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.intent.Intents.intending;
@@ -190,7 +189,10 @@ public class AttachmentReaddAfterDeleteTest extends BaseEspressoTest {
     long deadline = System.currentTimeMillis() + TIMEOUT_MS;
     while (true) {
       try {
-        onData(anything()).inAdapterView(withId(R.id.gridview)).atPosition(0).perform(longClick());
+        // On small screens the grid can be taller than its scrolling viewport, so the
+        // regular longClick() would fail Espresso's 90% visibility constraint.
+        onData(anything()).inAdapterView(withId(R.id.gridview)).atPosition(0)
+            .perform(getLongClickAction());
         onView(withText("Delete All")).perform(click());
         break;
       } catch (NoMatchingViewException | PerformException e) {
