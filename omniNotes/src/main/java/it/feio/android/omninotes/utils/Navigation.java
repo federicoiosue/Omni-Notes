@@ -40,6 +40,17 @@ public class Navigation {
   public static final int TRASH = 3;
   public static final int UNCATEGORIZED = 4;
   public static final int CATEGORY = 5;
+  public static final int FAVORITES = 6;
+
+  private static final int[] MENU_NAVIGATION_CODES =
+      {NOTES, ARCHIVE, REMINDERS, TRASH, UNCATEGORIZED, FAVORITES};
+
+
+  public static int getNavigationCode(int menuIndex) {
+    return menuIndex >= 0 && menuIndex < MENU_NAVIGATION_CODES.length
+        ? MENU_NAVIGATION_CODES[menuIndex]
+        : CATEGORY;
+  }
 
 
   /**
@@ -50,19 +61,12 @@ public class Navigation {
         R.array.navigation_list_codes);
     String navigation = getNavigationText();
 
-    if (navigationListCodes[NOTES].equals(navigation)) {
-      return NOTES;
-    } else if (navigationListCodes[ARCHIVE].equals(navigation)) {
-      return ARCHIVE;
-    } else if (navigationListCodes[REMINDERS].equals(navigation)) {
-      return REMINDERS;
-    } else if (navigationListCodes[TRASH].equals(navigation)) {
-      return TRASH;
-    } else if (navigationListCodes[UNCATEGORIZED].equals(navigation)) {
-      return UNCATEGORIZED;
-    } else {
-      return CATEGORY;
+    for (int i = 0; i < navigationListCodes.length; i++) {
+      if (navigationListCodes[i].equals(navigation)) {
+        return getNavigationCode(i);
+      }
     }
+    return CATEGORY;
   }
 
 

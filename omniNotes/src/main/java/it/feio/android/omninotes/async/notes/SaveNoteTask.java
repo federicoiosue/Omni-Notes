@@ -206,6 +206,7 @@ public class SaveNoteTask extends AsyncTask<Note, Void, Note> {
     target.setCategory(source.getCategory());
     target.setLocked(source.isLocked());
     target.setChecklist(source.isChecklist());
+    target.setFavorite(source.isFavorite());
     if (includeAttachments) {
       target.setAttachmentsList(new ArrayList<>(source.getAttachmentsList()));
       target.setAttachmentsListOld(new ArrayList<>(source.getAttachmentsListOld()));

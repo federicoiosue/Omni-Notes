@@ -22,6 +22,7 @@
         <item>Promemoria</item>
         <item>Cestino</item>
         <item>Senza categoria</item>
+        <item>@string/favorites</item>
     </string-array>
     <string-array name="sortable_columns_human_readable">
         <item>Per titolo</item>

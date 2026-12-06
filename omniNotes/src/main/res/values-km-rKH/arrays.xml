@@ -22,6 +22,7 @@
         <item>រម្លឹក</item>
         <item>ធុងសំរាម</item>
         <item>Uncategorized</item>
+        <item>@string/favorites</item>
     </string-array>
     <string-array name="sortable_columns_human_readable">
         <item>ចំណងជើង</item>

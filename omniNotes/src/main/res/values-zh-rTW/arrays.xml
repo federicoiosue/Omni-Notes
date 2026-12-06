@@ -22,6 +22,7 @@
         <item>提醒</item>
         <item>回收桶</item>
         <item>未分類</item>
+        <item>@string/favorites</item>
     </string-array>
     <string-array name="sortable_columns_human_readable">
         <item>標題</item>

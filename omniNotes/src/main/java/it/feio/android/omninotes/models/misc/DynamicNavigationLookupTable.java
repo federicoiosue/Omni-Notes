@@ -38,6 +38,7 @@ public class DynamicNavigationLookupTable {
   private int trashed;
   private int uncategorized;
   private int reminders;
+  private int favorites;
 
 
   private DynamicNavigationLookupTable() {
@@ -55,7 +56,7 @@ public class DynamicNavigationLookupTable {
 
 
   public void update() {
-    archived = trashed = uncategorized = reminders = 0;
+    archived = trashed = uncategorized = reminders = favorites = 0;
     List<Note> notes = DbHelper.getInstance().getAllNotes(false);
     for (int i = 0; i < notes.size(); i++) {
       if (Boolean.TRUE.equals(notes.get(i).isTrashed())) {
@@ -64,6 +65,9 @@ public class DynamicNavigationLookupTable {
         archived++;
       } else if (notes.get(i).getAlarm() != null) {
         reminders++;
+      }
+      if (notes.get(i).isFavorite() && FALSE.equals(notes.get(i).isTrashed())) {
+        favorites++;
       }
       if ((notes.get(i).getCategory() == null || notes.get(i).getCategory().getId().equals(0L))
           && FALSE.equals(notes.get(i).isTrashed())) {
