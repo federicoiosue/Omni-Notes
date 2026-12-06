@@ -41,6 +41,7 @@ import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.view.KeyEvent;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.rule.ActivityTestRule;
@@ -52,6 +53,7 @@ import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
 import it.feio.android.omninotes.utils.Security;
+import java.util.Arrays;
 import java.util.Collection;
 import org.junit.After;
 import org.junit.Before;
@@ -114,7 +116,7 @@ public class LockedShortcutLifecycleTest extends BaseAndroidTestCase {
     awaitPasswordPrompt();
 
     pressHome();
-    waitForActivityStage(activity, Stage.STOPPED);
+    waitForBackground(activity);
     assertStoredNote(TITLE, CONTENT);
 
     returnToApp();
@@ -128,7 +130,7 @@ public class LockedShortcutLifecycleTest extends BaseAndroidTestCase {
     onView(withId(R.id.detail_title)).perform(replaceText(editedTitle), closeSoftKeyboard());
     onView(withId(R.id.detail_content)).perform(replaceText(editedContent), closeSoftKeyboard());
     pressHome();
-    waitForActivityStage(activity, Stage.STOPPED);
+    waitForBackground(activity);
 
     waitForStoredNote(editedTitle, editedContent);
   }
@@ -222,19 +224,38 @@ public class LockedShortcutLifecycleTest extends BaseAndroidTestCase {
     assertEquals("Unexpected resumed activity state", expected, found[0]);
   }
 
-  private static void waitForActivityStage(Activity activity, Stage stage) {
+  private static void waitForBackground(Activity activity) {
+    // Below API 28 HOME on the dialog-themed PasswordActivity only pauses MainActivity instead
+    // of reliably stopping it.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+      waitForActivityStage(activity, Stage.STOPPED, Stage.PAUSED);
+    } else {
+      waitForActivityStage(activity, Stage.STOPPED);
+    }
+  }
+
+  private static void waitForActivityStage(Activity activity, Stage... stages) {
     long deadline = System.currentTimeMillis() + TIMEOUT;
     while (System.currentTimeMillis() < deadline) {
       var reached = new boolean[1];
-      getInstrumentation().runOnMainSync(() -> reached[0] = activitiesIn(stage).contains(activity));
+      getInstrumentation().runOnMainSync(() -> reached[0] = isInAnyStage(activity, stages));
       if (reached[0]) {
         return;
       }
       sleep();
     }
     var reached = new boolean[1];
-    getInstrumentation().runOnMainSync(() -> reached[0] = activitiesIn(stage).contains(activity));
-    assertTrue("Activity did not reach " + stage, reached[0]);
+    getInstrumentation().runOnMainSync(() -> reached[0] = isInAnyStage(activity, stages));
+    assertTrue("Activity did not reach " + Arrays.toString(stages), reached[0]);
+  }
+
+  private static boolean isInAnyStage(Activity activity, Stage... stages) {
+    for (var stage : stages) {
+      if (activitiesIn(stage).contains(activity)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static void waitForDestroyed(Activity activity) {
