@@ -73,6 +73,33 @@ public class DetailFragmentBaselineTest {
   }
 
   @Test
+  public void favoriteOnlyComparisonDoesNotUpdateLastModification() throws Exception {
+    var fragment = new DetailFragment();
+    var persisted = note("title", "content", categoryA);
+    var editor = new Note(persisted);
+    editor.setFavorite(true);
+    setField(fragment, "note", new Note(persisted));
+    setField(fragment, "noteTmp", editor);
+
+    boolean updateLastModification = lastModificationUpdatedNeeded(fragment);
+
+    assertFalse(updateLastModification);
+    assertFalse(((Note) getField(fragment, "note")).isFavorite());
+  }
+
+  @Test
+  public void favoriteOnlyChangeNeedsSave() throws Exception {
+    var fragment = new DetailFragment();
+    var persisted = note("title", "content", categoryA);
+    var editor = new Note(persisted);
+    editor.setFavorite(true);
+    setField(fragment, "note", new Note(persisted));
+    setField(fragment, "noteTmp", editor);
+
+    assertFalse(saveNotNeeded(fragment));
+  }
+
+  @Test
   public void successfulSaveAdvancesOriginalAndPersistedBaselines() throws Exception {
     var fragment = new DetailFragment();
     var persisted = note("title", "content", categoryA);
@@ -127,6 +154,12 @@ public class DetailFragmentBaselineTest {
 
   private static boolean lastModificationUpdatedNeeded(DetailFragment fragment) throws Exception {
     Method method = DetailFragment.class.getDeclaredMethod("lastModificationUpdatedNeeded");
+    method.setAccessible(true);
+    return (boolean) method.invoke(fragment);
+  }
+
+  private static boolean saveNotNeeded(DetailFragment fragment) throws Exception {
+    Method method = DetailFragment.class.getDeclaredMethod("saveNotNeeded");
     method.setAccessible(true);
     return (boolean) method.invoke(fragment);
   }

@@ -96,6 +96,7 @@ import it.feio.android.omninotes.async.notes.NoteLoaderTask;
 import it.feio.android.omninotes.async.notes.NoteProcessorArchive;
 import it.feio.android.omninotes.async.notes.NoteProcessorCategorize;
 import it.feio.android.omninotes.async.notes.NoteProcessorDelete;
+import it.feio.android.omninotes.async.notes.NoteProcessorFavorite;
 import it.feio.android.omninotes.async.notes.NoteProcessorTrash;
 import it.feio.android.omninotes.databinding.FragmentListBinding;
 import it.feio.android.omninotes.db.DbHelper;
@@ -125,11 +126,12 @@ import it.feio.android.simplegallery.util.BitmapUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import java.util.stream.IntStream;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 
@@ -153,20 +155,25 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
   private int listViewPosition;
   private int listViewPositionOffset = 16;
   private boolean sendToArchive;
+  private boolean favoriteToCommit;
   private ListFragment mFragment;
   private ActionMode actionMode;
   private boolean keepActionMode = false;
 
-  // Undo archive/trash
+  // Undo archive/trash/favorite
   private boolean undoTrash = false;
   private boolean undoArchive = false;
   private boolean undoCategorize = false;
+  private boolean undoFavorite = false;
+  private final Set<Long> pendingFavoriteOrder = new HashSet<>();
   private Category undoCategorizeCategory = null;
   private final SortedMap<Integer, Note> undoNotesMap = new TreeMap<>();
   // Used to remember removed categories from notes
   private final Map<Note, Category> undoCategoryMap = new HashMap<>();
   // Used to remember archived state from notes
   private final Map<Note, Boolean> undoArchivedMap = new HashMap<>();
+  // Used to remember favorite state from notes
+  private final Map<Long, Boolean> undoFavoriteMap = new HashMap<>();
 
   // Search variables
   private String searchQuery;
@@ -601,11 +608,14 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
     int navigation = Navigation.getNavigation();
     boolean showArchive =
         navigation == Navigation.NOTES || navigation == Navigation.REMINDERS || navigation ==
-            Navigation.UNCATEGORIZED || navigation == Navigation.CATEGORY;
+            Navigation.UNCATEGORIZED || navigation == Navigation.CATEGORY
+            || navigation == Navigation.FAVORITES;
     boolean showUnarchive =
         navigation == Navigation.ARCHIVE || navigation == Navigation.UNCATEGORIZED ||
-            navigation == Navigation.CATEGORY;
+            navigation == Navigation.CATEGORY || navigation == Navigation.FAVORITES;
 
+    menu.findItem(R.id.menu_favorite).setVisible(false);
+    menu.findItem(R.id.menu_unfavorite).setVisible(false);
     if (navigation == Navigation.TRASH) {
       menu.findItem(R.id.menu_untrash).setVisible(true);
       menu.findItem(R.id.menu_delete).setVisible(true);
@@ -630,6 +640,8 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
       menu.findItem(R.id.menu_category).setVisible(true);
       menu.findItem(R.id.menu_uncomplete_checklists).setVisible(false);
       menu.findItem(R.id.menu_tags).setVisible(true);
+      menu.findItem(R.id.menu_favorite).setVisible(true);
+      menu.findItem(R.id.menu_unfavorite).setVisible(true);
       menu.findItem(R.id.menu_trash).setVisible(true);
     }
     menu.findItem(R.id.menu_select_all).setVisible(true);
@@ -866,6 +878,12 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
           break;
         case R.id.menu_unarchive:
           archiveNotes(false);
+          break;
+        case R.id.menu_favorite:
+          favoriteNotes(true);
+          break;
+        case R.id.menu_unfavorite:
+          favoriteNotes(false);
           break;
         case R.id.menu_trash:
           trashNotes(true);
@@ -1187,13 +1205,55 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
   }
 
   public void onEvent(NotesUpdatedEvent notesUpdatedEvent) {
-    notesUpdatedEvent.getNotes().stream().forEach(updatedNote ->
-        IntStream.range(0, listAdapter.getNotes().size())
-            .filter(i -> listAdapter.getItem(i).get_id().equals(updatedNote.get_id()))
-            .forEach(i -> {
-              listAdapter.getNotes().set(i, updatedNote);
-              listAdapter.notifyItemChanged(i);
-            }));
+    boolean hadPendingFavorites = !pendingFavoriteOrder.isEmpty();
+    boolean favoriteChanged = false;
+    boolean pendingFavoriteCompleted = false;
+
+    for (Note updatedNote : notesUpdatedEvent.getNotes()) {
+      Long noteId = updatedNote.get_id();
+      boolean pending = notesUpdatedEvent.isFavoriteUpdate()
+          && pendingFavoriteOrder.contains(noteId);
+      if (pending) {
+        pendingFavoriteOrder.remove(noteId);
+        pendingFavoriteCompleted = true;
+      }
+      for (int i = 0; i < listAdapter.getNotes().size(); i++) {
+        Note listedNote = listAdapter.getItem(i);
+        if (listedNote.get_id().equals(noteId)) {
+          if (!pending) {
+            favoriteChanged |= listedNote.isFavorite() != updatedNote.isFavorite();
+          }
+          listAdapter.getNotes().set(i, updatedNote);
+          listAdapter.notifyItemChanged(i);
+        }
+      }
+    }
+
+    boolean reloadPending = pendingFavoriteCompleted && pendingFavoriteOrder.isEmpty();
+    boolean reloadDirect = !hadPendingFavorites && favoriteChanged;
+    if ((reloadPending || reloadDirect) && isFavoriteOrderNavigation()) {
+      reloadNotesPreservingSearch();
+    }
+  }
+
+
+  private void reloadNotesPreservingSearch() {
+    searchQueryInstant = searchQuery;
+    initNotesList(mainActivity.getIntent());
+  }
+
+
+  private boolean isFavoriteOrderNavigation() {
+    if (checkNavigation(Navigation.FAVORITES)) {
+      return true;
+    }
+    if (searchLabelActive || searchQuery != null || searchTags != null
+        || searchUncompleteChecklists) {
+      return false;
+    }
+    return checkNavigation(Navigation.NOTES)
+        || checkNavigation(Navigation.CATEGORY)
+        || checkNavigation(Navigation.UNCATEGORIZED);
   }
 
   private void initSwipeGesture() {
@@ -1458,6 +1518,60 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
 
 
   /**
+   * Batch note favorite toggling
+   */
+  public void favoriteNotes(boolean favorite) {
+    trackModifiedNotes(getSelectedNotes());
+    favoriteToCommit = favorite;
+    pendingFavoriteOrder.clear();
+    for (Note note : getSelectedNotes()) {
+      boolean updatable = note.get_id() != null && !note.isTrashed();
+      if (updatable) {
+        undoFavoriteMap.put(note.get_id(), note.isFavorite());
+        if (checkNavigation(Navigation.FAVORITES) && !favorite) {
+          listAdapter.remove(note);
+        } else {
+          note.setFavorite(favorite);
+          listAdapter.replace(note, listAdapter.getPosition(note));
+        }
+      }
+    }
+
+    listAdapter.notifyDataSetChanged();
+    finishActionMode();
+
+    int message = favorite ? R.string.favorite_added : R.string.favorite_removed;
+    mainActivity.showMessage(message, favorite ? ONStyle.CONFIRM : ONStyle.INFO);
+    ubc.showUndoBar(false, getString(message), null);
+    fab.hideFab();
+    undoFavorite = true;
+  }
+
+
+  private void restoreFavoriteNotes() {
+    List<Note> favorite = new ArrayList<>();
+    List<Note> notFavorite = new ArrayList<>();
+    for (Note note : undoNotesMap.values()) {
+      Boolean wasFavorite = undoFavoriteMap.get(note.get_id());
+      if (note.get_id() == null || wasFavorite == null) {
+        continue;
+      }
+      if (wasFavorite) {
+        favorite.add(note);
+      } else {
+        notFavorite.add(note);
+      }
+    }
+    if (!favorite.isEmpty()) {
+      new NoteProcessorFavorite(favorite, true).process();
+    }
+    if (!notFavorite.isEmpty()) {
+      new NoteProcessorFavorite(notFavorite, false).process();
+    }
+  }
+
+
+  /**
    * Saves notes to be eventually restored at right position
    */
   private void trackModifiedNotes(List<Note> modifiedNotesToTrack) {
@@ -1664,8 +1778,20 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
     // Cycles removed items to re-insert into adapter
     for (Integer notePosition : undoNotesMap.keySet()) {
       Note currentNote = undoNotesMap.get(notePosition);
-      //   Manages uncategorize or archive  undo
-      if ((undoCategorize && !Navigation.checkNavigationCategory(undoCategoryMap.get(currentNote)))
+      // Manages favorite undo
+      if (undoFavorite) {
+        Boolean wasFavorite = undoFavoriteMap.get(currentNote.get_id());
+        if (wasFavorite != null) {
+          currentNote.setFavorite(wasFavorite);
+          if (listAdapter.getPosition(currentNote) >= 0) {
+            listAdapter.replace(currentNote, listAdapter.getPosition(currentNote));
+          } else {
+            listAdapter.add(notePosition, currentNote);
+          }
+        }
+        //   Manages uncategorize or archive  undo
+      } else if ((undoCategorize && !Navigation
+          .checkNavigationCategory(undoCategoryMap.get(currentNote)))
           || undoArchive && !checkNavigation(Navigation.NOTES)) {
         if (undoCategorize) {
           currentNote.setCategory(undoCategoryMap.get(currentNote));
@@ -1679,6 +1805,12 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
       }
     }
 
+    if (undoFavorite) {
+      pendingFavoriteOrder.clear();
+      pendingFavoriteOrder.addAll(undoFavoriteMap.keySet());
+      restoreFavoriteNotes();
+      mainActivity.updateWidgets();
+    }
     if (undoTrash) {
       for (Note note : undoNotesMap.values()) {
         ReminderHelper.addReminder(OmniNotes.getAppContext(), note);
@@ -1693,9 +1825,11 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
     undoTrash = false;
     undoArchive = false;
     undoCategorize = false;
+    undoFavorite = false;
     undoNotesMap.clear();
     undoCategoryMap.clear();
     undoArchivedMap.clear();
+    undoFavoriteMap.clear();
     undoCategorizeCategory = null;
     Crouton.cancelAllCroutons();
 
@@ -1708,7 +1842,7 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
 
 
   void commitPending() {
-    if (undoTrash || undoArchive || undoCategorize) {
+    if (undoTrash || undoArchive || undoCategorize || undoFavorite) {
 
       List<Note> notesList = new ArrayList<>(undoNotesMap.values());
       if (undoTrash) {
@@ -1717,11 +1851,21 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
         archiveNote(notesList, sendToArchive);
       } else if (undoCategorize) {
         categorizeNote(notesList, undoCategorizeCategory);
+      } else if (undoFavorite) {
+        List<Note> notesToProcess = new ArrayList<>();
+        for (Note note : notesList) {
+          if (undoFavoriteMap.containsKey(note.get_id())) {
+            notesToProcess.add(note);
+            pendingFavoriteOrder.add(note.get_id());
+          }
+        }
+        new NoteProcessorFavorite(notesToProcess, favoriteToCommit).process();
       }
 
       undoTrash = false;
       undoArchive = false;
       undoCategorize = false;
+      undoFavorite = false;
       undoCategorizeCategory = null;
 
       // Clears data structures
@@ -1729,6 +1873,7 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
       undoNotesMap.clear();
       undoCategoryMap.clear();
       undoArchivedMap.clear();
+      undoFavoriteMap.clear();
 
       ubc.hideUndoBar(false);
       fab.showFab();
