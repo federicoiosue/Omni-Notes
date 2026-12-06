@@ -17,6 +17,22 @@
 <changelog bulletedList="true">
 
   <changelogversion
+    changeDate="Dec 6, 2026"
+    versionName="6.5.2">
+    <changelogtext>[u]Fix[/u] Pinned notifications show the current note and disappear when it is trashed or deleted</changelogtext>
+    <changelogtext>[u]Fix[/u] Reminders keep the chosen time and no longer use old note content or come back after deletion or backup restore</changelogtext>
+    <changelogtext>[u]Fix[/u] Saving a note no longer undoes changes made elsewhere</changelogtext>
+    <changelogtext>[u]Fix[/u] Locked notes no longer lose their content when opened without unlocking</changelogtext>
+    <changelogtext>[u]Fix[/u] Attachments are no longer lost or brought back after being deleted</changelogtext>
+    <changelogtext>[u]Fix[/u] Widgets and shortcuts now stay up to date with their notes</changelogtext>
+    <changelogtext>[u]Fix[/u] The notes list shows the latest changes and Empty trash only removes trashed notes</changelogtext>
+    <changelogtext>[u]Fix[/u] Checklist items no longer move or get lost while editing text</changelogtext>
+    <changelogtext>[u]Fix[/u] Category color now changes only when confirmed</changelogtext>
+    <changelogtext>[u]Fix[/u] Keyboard suggestions no longer appear in name, password and backup fields</changelogtext>
+    <changelogtext>[u]Fix[/u] The navigation drawer now closes when selecting the current section</changelogtext>
+  </changelogversion>
+
+  <changelogversion
     changeDate="Oct 22, 2026"
     versionName="6.5.1">
     <changelogtext>[u]Fix[/u] Tapping a note in the list could close the app</changelogtext>
