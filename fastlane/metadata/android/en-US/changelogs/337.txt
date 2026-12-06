@@ -1,0 +1,7 @@
+6.5.2
+✓ Notifications and reminders now disappear with the note
+✓ Saving never undoes changes made elsewhere and locked notes keep their content
+✓ Attachments and checklist items are no longer lost
+✓ Lists and widgets show the latest changes and the side menu closes
+✓ A category changes colour only when you confirm
+✓ Keyboard suggestions no longer cover text fields
