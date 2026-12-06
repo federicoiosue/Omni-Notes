@@ -23,6 +23,7 @@
         <item>Reminders</item>
         <item>Trash</item>
         <item>Uncategorized</item>
+        <item>Favorites</item>
     </string-array>
 
     <string-array name="sortable_columns_human_readable">
