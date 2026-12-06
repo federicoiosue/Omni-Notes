@@ -153,6 +153,11 @@
     <string name="grid_view">格狀檢視</string>
     <string name="add_shortcut">新增捷徑</string>
     <string name="shortcut_added">新增捷徑至桌布</string>
+    <string name="favorites">我的最愛</string>
+    <string name="add_favorite">加入我的最愛</string>
+    <string name="remove_favorite">從我的最愛中移除</string>
+    <string name="favorite_added">已加入我的最愛</string>
+    <string name="favorite_removed">已從我的最愛中移除</string>
     <string name="shortcut_note_deleted">捷徑筆記已被刪除</string>
     <string name="widget_simple_description">有按鍵的小 widget</string>
     <string name="widget_list_description">在底部捲動清單 widget</string>

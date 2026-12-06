@@ -150,6 +150,11 @@
     <string name="grid_view">Izgara görünümü</string>
     <string name="add_shortcut">Kısayol ekle</string>
     <string name="shortcut_added">Ana ekrana kısayol eklendi</string>
+    <string name="favorites">Favoriler</string>
+    <string name="add_favorite">Favorilere ekle</string>
+    <string name="remove_favorite">Favorilerden kaldır</string>
+    <string name="favorite_added">Favorilere eklendi</string>
+    <string name="favorite_removed">Favorilerden kaldırıldı</string>
     <string name="shortcut_note_deleted">Silinen not kısayol noktaları</string>
     <string name="widget_simple_description">Sade widget ile butonlar</string>
     <string name="widget_list_description">Kaydırma listesi widget\'i ile butonlar</string>

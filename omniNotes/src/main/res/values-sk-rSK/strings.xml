@@ -159,6 +159,11 @@
     <string name="shortcut_disabled">Odkaz už nie je platný</string>
     <string name="pin_note">Pripnúť poznámku</string>
     <string name="pined_note">Pripnutá poznámka ako notifikácia</string>
+    <string name="favorites">Obľúbené</string>
+    <string name="add_favorite">Pridať do obľúbených</string>
+    <string name="remove_favorite">Odstrániť z obľúbených</string>
+    <string name="favorite_added">Pridané do obľúbených</string>
+    <string name="favorite_removed">Odstránené z obľúbených</string>
     <string name="shortcut_note_deleted">Odkaz odkazuje na vymazanú poznámku</string>
     <string name="widget_simple_description">Jednoduchá miniaplikácia s tlačidlami</string>
     <string name="widget_list_description">Miniaplikácia s posuvným zoznamom a tlačidlami</string>

@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Scurtătura nu mai este valabilă</string>
     <string name="pin_note">Fixează nota la începutul listei</string>
     <string name="pined_note">Notă fixată ca notificare</string>
+    <string name="favorites">Favorite</string>
+    <string name="add_favorite">Adaugă la favorite</string>
+    <string name="remove_favorite">Elimină din favorite</string>
+    <string name="favorite_added">Adăugat la favorite</string>
+    <string name="favorite_removed">Eliminat din favorite</string>
     <string name="shortcut_note_deleted">Scurtătura indică spre o notă care a fost ștearsă</string>
     <string name="widget_simple_description">Widget simplu cu butoane</string>
     <string name="widget_list_description">Widget tip listă derulabilă cu butoane</string>

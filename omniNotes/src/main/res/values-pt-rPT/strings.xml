@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">O atalho não é mais válido</string>
     <string name="pin_note">Fixar nota</string>
     <string name="pined_note">Nota fixada como notificação</string>
+    <string name="favorites">Favoritos</string>
+    <string name="add_favorite">Adicionar aos favoritos</string>
+    <string name="remove_favorite">Remover dos favoritos</string>
+    <string name="favorite_added">Adicionado aos favoritos</string>
+    <string name="favorite_removed">Removido dos favoritos</string>
     <string name="shortcut_note_deleted">O atalho aponta para uma nota eliminada</string>
     <string name="widget_simple_description">Widget simples com botões</string>
     <string name="widget_list_description">Widget de lista deslocável com botões</string>

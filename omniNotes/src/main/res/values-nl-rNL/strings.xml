@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Snelkoppeling niet meer geldig</string>
     <string name="pin_note">Bevestig notitie</string>
     <string name="pined_note">Bevestig notitie als notificatie</string>
+    <string name="favorites">Favorieten</string>
+    <string name="add_favorite">Toevoegen aan favorieten</string>
+    <string name="remove_favorite">Verwijderen uit favorieten</string>
+    <string name="favorite_added">Toegevoegd aan favorieten</string>
+    <string name="favorite_removed">Verwijderd uit favorieten</string>
     <string name="shortcut_note_deleted">De snelkoppeling verwijst naar een verwijderde notitie</string>
     <string name="widget_simple_description">Eenvoudige widget met knoppen</string>
     <string name="widget_list_description">Doorbladerbare lijst widget met knoppen</string>

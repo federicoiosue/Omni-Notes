@@ -161,6 +161,11 @@ Vuoi inviare una segnalazione allo sviluppatore?</string>
     <string name="shortcut_disabled">Scorciatoia non più valida</string>
     <string name="pin_note">Appunta nelle notifiche</string>
     <string name="pined_note">Nota appuntata come notifica</string>
+    <string name="favorites">Preferiti</string>
+    <string name="add_favorite">Aggiungi ai preferiti</string>
+    <string name="remove_favorite">Rimuovi dai preferiti</string>
+    <string name="favorite_added">Aggiunto ai preferiti</string>
+    <string name="favorite_removed">Rimosso dai preferiti</string>
     <string name="shortcut_note_deleted">Il collegamento è riferito ad una nota cancellata</string>
     <string name="widget_simple_description">Widget semplice con pulsanti</string>
     <string name="widget_list_description">Widget con pulsanti e lista</string>

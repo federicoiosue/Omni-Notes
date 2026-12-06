@@ -640,8 +640,14 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
       menu.findItem(R.id.menu_category).setVisible(true);
       menu.findItem(R.id.menu_uncomplete_checklists).setVisible(false);
       menu.findItem(R.id.menu_tags).setVisible(true);
-      menu.findItem(R.id.menu_favorite).setVisible(true);
-      menu.findItem(R.id.menu_unfavorite).setVisible(true);
+      boolean hasFavorite = false;
+      boolean hasNonFavorite = false;
+      for (Note note : getSelectedNotes()) {
+        hasFavorite |= note.isFavorite();
+        hasNonFavorite |= !note.isFavorite();
+      }
+      menu.findItem(R.id.menu_favorite).setVisible(hasNonFavorite);
+      menu.findItem(R.id.menu_unfavorite).setVisible(hasFavorite);
       menu.findItem(R.id.menu_trash).setVisible(true);
     }
     menu.findItem(R.id.menu_select_all).setVisible(true);

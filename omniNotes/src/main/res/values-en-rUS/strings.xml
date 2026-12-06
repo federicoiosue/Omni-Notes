@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Shortcut not valid anymore</string>
     <string name="pin_note">Pin note</string>
     <string name="pined_note">Pinned note as notification</string>
+    <string name="favorites">Favorites</string>
+    <string name="add_favorite">Add favorite</string>
+    <string name="remove_favorite">Remove favorite</string>
+    <string name="favorite_added">Added to favorites</string>
+    <string name="favorite_removed">Removed from favorites</string>
     <string name="shortcut_note_deleted">Shortcut points to deleted note</string>
     <string name="widget_simple_description">Simple widget with buttons</string>
     <string name="widget_list_description">Scrolling list widget with buttons</string>

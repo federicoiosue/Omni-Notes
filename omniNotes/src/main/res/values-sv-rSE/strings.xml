@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Genvägen är inte giltig längre</string>
     <string name="pin_note">Fäst anteckning</string>
     <string name="pined_note">Klistrad anteckning som avisering</string>
+    <string name="favorites">Favoriter</string>
+    <string name="add_favorite">Lägg till i favoriter</string>
+    <string name="remove_favorite">Ta bort från favoriter</string>
+    <string name="favorite_added">Tillagd i favoriter</string>
+    <string name="favorite_removed">Borttagen från favoriter</string>
     <string name="shortcut_note_deleted">Genvägen hänvisar till en raderad anteckning</string>
     <string name="widget_simple_description">Enkel widget med knappar</string>
     <string name="widget_list_description">Scrollbar listwidget med knappar</string>
