@@ -165,6 +165,12 @@
     <string name="shortcut_note_deleted">Shortcut points to deleted note</string>
     <string name="widget_simple_description">Simple widget with buttons</string>
     <string name="widget_list_description">Scrolling list widget with buttons</string>
+    <string name="widget_single_note_description">Full note widget with interactive checklists</string>
+    <string name="widget_single_note_configure">Tap to choose a note</string>
+    <string name="widget_single_note_unavailable">This note is no longer available</string>
+    <string name="widget_single_note_locked">This note is locked</string>
+    <string name="widget_single_note_configuration_title">Choose a note</string>
+    <string name="widget_single_note_search_hint">Search notes</string>
     <string name="notes">notes</string>
     <string name="show_thumbnails">Show attachment\'s thumbnails</string>
     <string name="show_timestamps">Show timestamps</string>

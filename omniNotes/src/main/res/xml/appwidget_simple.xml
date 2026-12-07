@@ -16,9 +16,12 @@
   -->
 
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  tools:ignore="UnusedAttribute"
   android:initialLayout="@layout/widget_layout"
   android:minHeight="40dp"
   android:minWidth="180dp"
   android:updatePeriodMillis="300000"
   android:widgetCategory="keyguard|home_screen"
+  android:previewLayout="@layout/widget_preview_simple"
   android:previewImage="@drawable/widget_simple" />

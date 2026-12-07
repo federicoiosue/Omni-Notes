@@ -81,6 +81,7 @@ public interface ConstantsBase {
   String PREF_EXPANDED_VIEW = "expanded_view";
   String PREF_COLORS_APP_DEFAULT = "strip";
   String PREF_WIDGET_PREFIX = "widget_";
+  String PREF_WIDGET_NOTE_PREFIX = "widget_note_";
   String PREF_SHOW_UNCATEGORIZED = "settings_show_uncategorized";
   String PREF_AUTO_LOCATION = "settings_auto_location";
   String PREF_FILTER_PAST_REMINDERS = "settings_filter_past_reminders";

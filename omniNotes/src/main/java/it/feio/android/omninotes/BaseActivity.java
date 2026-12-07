@@ -16,15 +16,11 @@
  */
 package it.feio.android.omninotes;
 
-import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_UPDATE_DASHCLOCK;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_NAVIGATION;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.view.KeyEvent;
@@ -33,16 +29,14 @@ import android.view.MenuInflater;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.FragmentTransaction;
-import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
+import it.feio.android.omninotes.helpers.WidgetsHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.PasswordValidator;
 import it.feio.android.omninotes.utils.Navigation;
 import it.feio.android.omninotes.utils.PasswordHelper;
-import it.feio.android.omninotes.widget.ListWidgetProvider;
-import java.util.Arrays;
 import java.util.List;
 
 @SuppressLint("Registered")
@@ -127,14 +121,7 @@ public class BaseActivity extends AppCompatActivity {
    * Notifies App Widgets about data changes so they can update theirselves
    */
   public static void notifyAppWidgets(Context context) {
-    // Home widgets
-    AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-    int[] ids = mgr.getAppWidgetIds(new ComponentName(context, ListWidgetProvider.class));
-    LogDelegate.d("Notifies AppWidget data changed for widgets " + Arrays.toString(ids));
-    mgr.notifyAppWidgetViewDataChanged(ids, R.id.widget_list);
-
-    // Dashclock
-    LocalBroadcastManager.getInstance(context).sendBroadcast(new Intent(INTENT_UPDATE_DASHCLOCK));
+    WidgetsHelper.notifyAppWidgets(context);
   }
 
 

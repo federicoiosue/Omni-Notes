@@ -248,6 +248,17 @@
       </intent-filter>
     </activity>
 
+    <!-- Single note widget configuration Activity -->
+    <activity
+      android:name="it.feio.android.omninotes.widget.SingleNoteWidgetConfigurationActivity"
+      android:label="@string/widget_single_note_configuration_title"
+      android:theme="@style/Theme.MaterialComponents.Light.Dialog"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+      </intent-filter>
+    </activity>
+
     <!-- Widget Simple -->
     <receiver
       android:name="it.feio.android.omninotes.widget.SimpleWidgetProvider"
@@ -279,9 +290,34 @@
         android:resource="@xml/appwidget_list" />
     </receiver>
 
+    <!-- Single note Widget -->
+    <receiver
+      android:name="it.feio.android.omninotes.widget.SingleNoteWidgetProvider"
+      android:description="@string/widget_single_note_description"
+      android:icon="@drawable/logo"
+      android:label="@string/app_name"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/appwidget_single_note" />
+    </receiver>
+
     <service
       android:name="it.feio.android.omninotes.widget.ListWidgetService"
       android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+    <service
+      android:name="it.feio.android.omninotes.widget.SingleNoteRemoteViewsService"
+      android:permission="android.permission.BIND_REMOTEVIEWS"
+      android:exported="false" />
+
+    <receiver
+      android:name="it.feio.android.omninotes.widget.SingleNoteWidgetActionReceiver"
+      android:exported="false" />
 
     <!-- DashClock plugin service -->
     <service

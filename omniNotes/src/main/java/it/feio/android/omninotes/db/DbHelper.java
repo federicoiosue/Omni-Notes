@@ -1153,6 +1153,32 @@ public class DbHelper extends SQLiteOpenHelper {
 
 
   /**
+   * Atomically replaces note content only if the stored content is identical to the supplied
+   * snapshot. This compare-and-swap prevents overwriting edits made after the caller rendered the
+   * note. It also advances {@code last_modification} and never uses {@code updateNote}, so
+   * attachments and unrelated columns are left untouched.
+   *
+   * @return false when the note is missing, trashed, locked, or its content has changed
+   */
+  public boolean updateNoteContent(long noteId, String expectedContent, String newContent) {
+    ContentValues values = new ContentValues();
+    values.put(KEY_CONTENT, newContent);
+    values.put(KEY_LAST_MODIFICATION, Calendar.getInstance().getTimeInMillis());
+
+    String where = KEY_ID + " = ? AND " + KEY_TRASHED + " IS NOT 1 AND " + KEY_LOCKED + " IS NOT 1";
+    String[] whereArgs;
+    if (expectedContent == null) {
+      where += " AND " + KEY_CONTENT + " IS NULL";
+      whereArgs = new String[]{String.valueOf(noteId)};
+    } else {
+      where += " AND " + KEY_CONTENT + " = ?";
+      whereArgs = new String[]{String.valueOf(noteId), expectedContent};
+    }
+    return getDatabase(true).update(TABLE_NOTES, values, where, whereArgs) > 0;
+  }
+
+
+  /**
    * Marks a fired reminder without touching the rest of the row. The expected alarm makes the
    * reload/check/write atomic: a changed or deleted row is not updated.
    */
