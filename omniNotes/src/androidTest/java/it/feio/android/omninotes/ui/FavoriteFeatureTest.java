@@ -31,6 +31,8 @@ import static androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibilit
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
+import static it.feio.android.omninotes.utils.ConstantsBase.MENU_FAVORITES_FIRST_ID;
+import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FAVORITES_FIRST;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_NAVIGATION;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.endsWith;
@@ -43,6 +45,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.os.AsyncTask;
 import android.os.SystemClock;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
@@ -180,6 +184,7 @@ public class FavoriteFeatureTest extends BaseEspressoTest {
 
   @Test
   public void favoriteCommitReordersVisibleNotes() {
+    Prefs.edit().putBoolean(PREF_FAVORITES_FIRST, true).commit();
     Note other = new Note();
     other.setTitle("Another note");
     other.setContent("content");
@@ -207,7 +212,58 @@ public class FavoriteFeatureTest extends BaseEspressoTest {
   }
 
   @Test
+  public void favoritesFirstSortOptionReflectsStoredPreferenceAndTogglesIt() throws Exception {
+    assertFalse(Prefs.getBoolean(PREF_FAVORITES_FIRST, false));
+    ListFragment fragment = getListFragment();
+    Menu menu = (Menu) getFieldValue(fragment, "menu");
+    assertNotNull("options menu should exist", menu);
+
+    getInstrumentation().runOnMainSync(() -> showSortingSubmenu(fragment));
+    MenuItem favoritesFirstItem = menu.findItem(R.id.menu_sort).getSubMenu()
+        .findItem(MENU_FAVORITES_FIRST_ID);
+    assertNotNull(favoritesFirstItem);
+    assertTrue(favoritesFirstItem.isCheckable());
+    assertFalse(favoritesFirstItem.isChecked());
+
+    Prefs.edit().putBoolean(PREF_FAVORITES_FIRST, true).commit();
+    getInstrumentation().runOnMainSync(() -> showSortingSubmenu(fragment));
+    assertTrue(favoritesFirstItem.isChecked());
+
+    getInstrumentation().runOnMainSync(() -> fragment.performAction(favoritesFirstItem, null));
+
+    assertFalse(Prefs.getBoolean(PREF_FAVORITES_FIRST, false));
+    assertFalse(favoritesFirstItem.isChecked());
+  }
+
+  @Test
+  public void favoritesFirstSortOptionIsHiddenOutsideFavoriteOrderNavigations() throws Exception {
+    ListFragment fragment = getListFragment();
+    Menu menu = (Menu) getFieldValue(fragment, "menu");
+    assertNotNull("options menu should exist", menu);
+
+    Prefs.edit().putString(PREF_NAVIGATION, "Archive").commit();
+    getInstrumentation().runOnMainSync(() -> showSortingSubmenu(fragment));
+    MenuItem favoritesFirstItem = menu.findItem(R.id.menu_sort).getSubMenu()
+        .findItem(MENU_FAVORITES_FIRST_ID);
+    assertNotNull(favoritesFirstItem);
+    assertFalse("archive must not show the toggle", favoritesFirstItem.isVisible());
+
+    Prefs.edit().putString(PREF_NAVIGATION, "Trash").commit();
+    getInstrumentation().runOnMainSync(() -> fragment.onPrepareOptionsMenu(menu));
+    assertFalse("trash must not show the toggle", favoritesFirstItem.isVisible());
+
+    Prefs.edit().putString(PREF_NAVIGATION, "Favorites").commit();
+    getInstrumentation().runOnMainSync(() -> fragment.onPrepareOptionsMenu(menu));
+    assertTrue("favorites must show the toggle", favoritesFirstItem.isVisible());
+
+    Prefs.edit().putString(PREF_NAVIGATION, "Notes").commit();
+    getInstrumentation().runOnMainSync(() -> fragment.onPrepareOptionsMenu(menu));
+    assertTrue("notes must show the toggle", favoritesFirstItem.isVisible());
+  }
+
+  @Test
   public void favoriteCommitIgnoresUnrelatedUpdatesBeforeCommit() {
+    Prefs.edit().putBoolean(PREF_FAVORITES_FIRST, true).commit();
     Note other = new Note();
     other.setTitle("Another note");
     other.setContent("content");
@@ -234,6 +290,7 @@ public class FavoriteFeatureTest extends BaseEspressoTest {
 
   @Test
   public void editorFavoriteSaveReordersVisibleNotes() {
+    Prefs.edit().putBoolean(PREF_FAVORITES_FIRST, true).commit();
     Note other = new Note();
     other.setTitle("Another note");
     other.setContent("content");
@@ -494,6 +551,16 @@ public class FavoriteFeatureTest extends BaseEspressoTest {
       Field field = target.getClass().getDeclaredField(name);
       field.setAccessible(true);
       field.set(target, value);
+    } catch (ReflectiveOperationException e) {
+      throw new AssertionError(e);
+    }
+  }
+
+  private static void showSortingSubmenu(ListFragment fragment) {
+    try {
+      Method method = ListFragment.class.getDeclaredMethod("initSortingSubmenu");
+      method.setAccessible(true);
+      method.invoke(fragment);
     } catch (ReflectiveOperationException e) {
       throw new AssertionError(e);
     }

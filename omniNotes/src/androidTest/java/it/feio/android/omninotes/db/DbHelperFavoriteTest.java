@@ -17,6 +17,7 @@
 
 package it.feio.android.omninotes.db;
 
+import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FAVORITES_FIRST;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_NAVIGATION;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_SORTING_COLUMN;
 import static org.junit.Assert.assertEquals;
@@ -81,6 +82,7 @@ public class DbHelperFavoriteTest extends BaseAndroidTestCase {
 
   @Test
   public void favoritesArePinnedAcrossSortModes() {
+    Prefs.edit().putBoolean(PREF_FAVORITES_FIRST, true).commit();
     long now = System.currentTimeMillis();
     Note favorite = createNote("zzz favorite", now - 4_000, now - 4_000,
         String.valueOf(now + 100_000));
@@ -101,7 +103,37 @@ public class DbHelperFavoriteTest extends BaseAndroidTestCase {
   }
 
   @Test
+  public void favoritesAreNotPinnedWhenPreferenceIsOff() {
+    assertFalse(Prefs.getBoolean(PREF_FAVORITES_FIRST, false));
+    long now = System.currentTimeMillis();
+    Note favorite = createNote("zzz favorite", now - 4_000, now - 4_000,
+        String.valueOf(now + 100_000));
+    Note firstByTitle = createNote("aaa regular", now - 3_000, now - 3_000,
+        String.valueOf(now + 1_000));
+    Note lastModified = createNote("mmm regular", now - 2_000, now - 1_000,
+        String.valueOf(now + 2_000));
+    Note lastCreated = createNote("bbb regular", now - 1_000, now - 5_000,
+        String.valueOf(now + 3_000));
+    assertTrue(dbHelper.updateNoteFavorite(favorite.get_id(), true));
+
+    assertFirstNoteForSort(DbHelper.KEY_TITLE, firstByTitle);
+    assertFirstNoteForSort(DbHelper.KEY_CREATION, lastCreated);
+    assertFirstNoteForSort(DbHelper.KEY_LAST_MODIFICATION, lastModified);
+    assertFirstNoteForSort(DbHelper.KEY_REMINDER, firstByTitle);
+  }
+
+  private void assertFirstNoteForSort(String sortColumn, Note expected) {
+    Prefs.edit().putString(PREF_SORTING_COLUMN, sortColumn).commit();
+
+    List<Note> notes = dbHelper.getNotesActive();
+
+    assertEquals(4, notes.size());
+    assertEquals("sort by " + sortColumn, expected.get_id(), notes.get(0).get_id());
+  }
+
+  @Test
   public void favoritesArePinnedInCategoryAndUncategorizedLists() {
+    Prefs.edit().putBoolean(PREF_FAVORITES_FIRST, true).commit();
     Category category = new Category(60_000L, "Category", "", "#000000");
     dbHelper.updateCategory(category);
     Note categoryFavorite = createNote("zzz category favorite", 61_000L, 61_000L, null);
@@ -147,13 +179,18 @@ public class DbHelperFavoriteTest extends BaseAndroidTestCase {
         String.valueOf(now + 1_000));
     assertTrue(dbHelper.updateNoteFavorite(reminderFavorite.get_id(), true));
 
-    assertEquals(archivedRegular.get_id(), dbHelper.getNotesArchived().get(0).get_id());
-    assertEquals(trashedRegular.get_id(), dbHelper.getNotesTrashed().get(0).get_id());
-    assertEquals("aaa search regular", dbHelper.getNotesByPattern("search").get(0).getTitle());
+    for (boolean favoritesFirst : new boolean[]{false, true}) {
+      Prefs.edit().putBoolean(PREF_FAVORITES_FIRST, favoritesFirst).commit();
+      Prefs.putString(PREF_NAVIGATION, "Notes");
 
-    Prefs.putString(PREF_NAVIGATION, "Reminders");
-    assertEquals(reminderRegular.get_id(),
-        dbHelper.getNotesWithReminder(false).get(0).get_id());
+      assertEquals(archivedRegular.get_id(), dbHelper.getNotesArchived().get(0).get_id());
+      assertEquals(trashedRegular.get_id(), dbHelper.getNotesTrashed().get(0).get_id());
+      assertEquals("aaa search regular", dbHelper.getNotesByPattern("search").get(0).getTitle());
+
+      Prefs.putString(PREF_NAVIGATION, "Reminders");
+      assertEquals(reminderRegular.get_id(),
+          dbHelper.getNotesWithReminder(false).get(0).get_id());
+    }
   }
 
   @Test
