@@ -24,6 +24,7 @@ import static it.feio.android.omninotes.utils.ConstantsBase.MIME_TYPE_FILES;
 import static it.feio.android.omninotes.utils.ConstantsBase.MIME_TYPE_IMAGE;
 import static it.feio.android.omninotes.utils.ConstantsBase.MIME_TYPE_SKETCH;
 import static it.feio.android.omninotes.utils.ConstantsBase.MIME_TYPE_VIDEO;
+import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FAVORITES_FIRST;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FILTER_ARCHIVED_IN_CATEGORIES;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FILTER_PAST_REMINDERS;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_PASSWORD;
@@ -471,6 +472,7 @@ public class DbHelper extends SQLiteOpenHelper {
     } else {
       sortColumn = Prefs.getString(PREF_SORTING_COLUMN, KEY_TITLE);
     }
+    boolean pinFavorites = favoriteFirst && Prefs.getBoolean(PREF_FAVORITES_FIRST, false);
     if (order) {
       sortOrder =
           KEY_TITLE.equals(sortColumn) || KEY_REMINDER.equals(sortColumn) ? " ASC " : " DESC ";
@@ -507,7 +509,7 @@ public class DbHelper extends SQLiteOpenHelper {
         + " FROM " + TABLE_NOTES
         + " LEFT JOIN " + TABLE_CATEGORY + " USING( " + KEY_CATEGORY + ") "
         + whereCondition
-        + (order ? " ORDER BY " + (favoriteFirst ? KEY_FAVORITE + " DESC, " : "")
+        + (order ? " ORDER BY " + (pinFavorites ? KEY_FAVORITE + " DESC, " : "")
         + sortColumn + " COLLATE NOCASE " + sortOrder : "");
 
     LogDelegate.v("Query: " + query);
