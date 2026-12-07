@@ -30,10 +30,13 @@ import static it.feio.android.omninotes.utils.ConstantsBase.ACTION_WIDGET_SHOW_L
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_CATEGORY;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_NOTE;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_WIDGET;
+import static it.feio.android.omninotes.utils.ConstantsBase.MENU_FAVORITES_FIRST_ID;
 import static it.feio.android.omninotes.utils.ConstantsBase.MENU_SORT_GROUP_ID;
+import static it.feio.android.omninotes.utils.ConstantsBase.MENU_SORT_OPTIONS_GROUP_ID;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_ENABLE_SWIPE;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_EXPANDED_VIEW;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FAB_EXPANSION_BEHAVIOR;
+import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FAVORITES_FIRST;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FILTER_ARCHIVED_IN_CATEGORIES;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FILTER_PAST_REMINDERS;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_NAVIGATION;
@@ -594,6 +597,15 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
       }
     }
     sortMenu.setGroupCheckable(MENU_SORT_GROUP_ID, true, true);
+
+    MenuItem favoritesFirstItem = sortMenu.findItem(MENU_FAVORITES_FIRST_ID);
+    if (favoritesFirstItem == null) {
+      favoritesFirstItem = sortMenu.add(MENU_SORT_OPTIONS_GROUP_ID, MENU_FAVORITES_FIRST_ID,
+          arrayDb.length, R.string.favorites_on_top);
+      favoritesFirstItem.setCheckable(true);
+    }
+    favoritesFirstItem.setChecked(Prefs.getBoolean(PREF_FAVORITES_FIRST, false));
+    favoritesFirstItem.setVisible(isFavoriteOrderNavigation());
   }
 
 
@@ -785,6 +797,11 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
         .setVisible(!drawerOpen && filterArchivedInCategory && navigationCategory && !searchViewHasFocus);
     menu.findItem(R.id.menu_sort)
         .setVisible(!drawerOpen && !navigationReminders && !searchViewHasFocus);
+    MenuItem favoritesFirstItem = menu.findItem(R.id.menu_sort).getSubMenu()
+        .findItem(MENU_FAVORITES_FIRST_ID);
+    if (favoritesFirstItem != null) {
+      favoritesFirstItem.setVisible(isFavoriteOrderNavigation());
+    }
     menu.findItem(R.id.menu_expanded_view)
         .setVisible(!drawerOpen && !expandedView && !searchViewHasFocus);
     menu.findItem(R.id.menu_contracted_view)
@@ -1019,18 +1036,24 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
   }
 
   private void checkSortActionPerformed(MenuItem item) {
-    if (item.getGroupId() == MENU_SORT_GROUP_ID) {
+    if (item.getItemId() == MENU_FAVORITES_FIRST_ID) {
+      boolean favoritesFirst = !Prefs.getBoolean(PREF_FAVORITES_FIRST, false);
+      Prefs.edit().putBoolean(PREF_FAVORITES_FIRST, favoritesFirst).apply();
+      item.setChecked(favoritesFirst);
+    } else if (item.getGroupId() == MENU_SORT_GROUP_ID) {
       final String[] arrayDb = getResources().getStringArray(R.array.sortable_columns);
       Prefs.edit().putString(PREF_SORTING_COLUMN, arrayDb[item.getOrder()]).apply();
-      initNotesList(mainActivity.getIntent());
-      // Resets list scrolling position
-      listViewPositionOffset = 16;
-      listViewPosition = 0;
-      restoreListScrollPosition();
-      toggleSearchLabel(false);
-      // Updates app widgets
-      mainActivity.updateWidgets();
+    } else {
+      return;
     }
+    initNotesList(mainActivity.getIntent());
+    // Resets list scrolling position
+    listViewPositionOffset = 16;
+    listViewPosition = 0;
+    restoreListScrollPosition();
+    toggleSearchLabel(false);
+    // Updates app widgets
+    mainActivity.updateWidgets();
   }
 
   /**

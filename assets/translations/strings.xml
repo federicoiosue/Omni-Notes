@@ -163,6 +163,7 @@
     <string name="pin_note">Pin note</string>
     <string name="pined_note">Pinned note as notification</string>
     <string name="favorites">Favorites</string>
+    <string name="favorites_on_top">Keep favorites on top</string>
     <string name="add_favorite">Add favorite</string>
     <string name="remove_favorite">Remove favorite</string>
     <string name="favorite_added">Added to favorites</string>
