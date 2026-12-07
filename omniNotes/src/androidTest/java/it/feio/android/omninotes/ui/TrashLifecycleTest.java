@@ -17,14 +17,12 @@
 
 package it.feio.android.omninotes.ui;
 
-import static androidx.test.espresso.Espresso.onData;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
 import static androidx.test.espresso.action.ViewActions.pressBack;
 import static androidx.test.espresso.action.ViewActions.replaceText;
-import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -37,12 +35,7 @@ import static org.hamcrest.Matchers.anything;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import android.view.View;
-import android.widget.ListAdapter;
-import android.widget.ListView;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.test.espresso.UiController;
-import androidx.test.espresso.ViewAction;
 import androidx.test.espresso.action.GeneralLocation;
 import androidx.test.espresso.action.GeneralSwipeAction;
 import androidx.test.espresso.action.Press;
@@ -59,7 +52,6 @@ import it.feio.android.omninotes.utils.Navigation;
 import it.feio.android.omninotes.utils.Security;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 import org.hamcrest.Description;
 import org.hamcrest.Matcher;
 import org.hamcrest.TypeSafeMatcher;
@@ -71,7 +63,6 @@ import org.junit.runner.RunWith;
 public class TrashLifecycleTest extends BaseEspressoTest {
 
   private static final long WAIT_TIMEOUT = 5000;
-  private static final long POLL_INTERVAL = 50;
   private static final long KEYBOARD_DELAY = 500;
   private static final String PASSWORD = "uglypassword";
   private static final String PLAIN_NOTE_TITLE = "plain note";
@@ -82,7 +73,8 @@ public class TrashLifecycleTest extends BaseEspressoTest {
       throws InterruptedException {
     createTrashedNotes();
 
-    navigateToTrash();
+    navigateToDrawerItem(isTrashItem());
+    onView(isRoot()).perform(waitForCondition("trash list is shown", () -> notesListSize() == 2));
     emptyTrash();
     dismissPasswordPrompt();
 
@@ -94,7 +86,7 @@ public class TrashLifecycleTest extends BaseEspressoTest {
             new GeneralSwipeAction(
                 Swipe.FAST, GeneralLocation.CENTER, GeneralLocation.CENTER_LEFT, Press.FINGER)));
 
-    onView(isRoot()).perform(waitUntil("only the swiped note has been restored",
+    onView(isRoot()).perform(waitForCondition("only the swiped note has been restored",
         () -> dbHelper.getNotesActive().size() == 1));
 
     assertEquals(PLAIN_NOTE_TITLE, dbHelper.getNotesActive().get(0).getTitle());
@@ -106,14 +98,15 @@ public class TrashLifecycleTest extends BaseEspressoTest {
   public void correctPasswordEmptiesTrash() throws InterruptedException {
     createTrashedNotes();
 
-    navigateToTrash();
+    navigateToDrawerItem(isTrashItem());
+    onView(isRoot()).perform(waitForCondition("trash list is shown", () -> notesListSize() == 2));
     emptyTrash();
     onView(isRoot()).perform(waitId(R.id.password_request, WAIT_TIMEOUT));
     sleep(KEYBOARD_DELAY);
     onView(withId(R.id.password_request)).perform(replaceText(PASSWORD), closeSoftKeyboard());
     onView(allOf(withId(R.id.md_buttonDefaultPositive), isDisplayed())).perform(click());
 
-    onView(isRoot()).perform(waitUntil("trash is emptied",
+    onView(isRoot()).perform(waitForCondition("trash is emptied",
         () -> dbHelper.getNotesTrashed().isEmpty() && dbHelper.getNotesActive().isEmpty()));
 
     assertTrue(dbHelper.getNotesTrashed().isEmpty());
@@ -127,30 +120,6 @@ public class TrashLifecycleTest extends BaseEspressoTest {
     lockedNote.setLocked(true);
     dbHelper.updateNote(lockedNote, false);
     trashNotes(Arrays.asList(plainNote, lockedNote), true);
-  }
-
-  private void navigateToTrash() {
-    openDrawer();
-    onView(isRoot()).perform(waitUntil("trash item is shown in the drawer",
-        () -> isTrashItemPresent(activityRule.getActivity().findViewById(R.id.drawer_nav_list))));
-    onData(isTrashItem())
-        .inAdapterView(allOf(withId(R.id.drawer_nav_list),
-            childAtPosition(withId(R.id.left_drawer), 1)))
-        .perform(scrollTo(), click());
-    onView(isRoot()).perform(waitUntil("trash list is shown", () -> notesListSize() == 2));
-  }
-
-  private static boolean isTrashItemPresent(ListView navigationList) {
-    ListAdapter adapter = navigationList.getAdapter();
-    if (adapter == null) {
-      return false;
-    }
-    for (int i = 0; i < adapter.getCount(); i++) {
-      if (isTrashItem().matches(adapter.getItem(i))) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private static Matcher<Object> isTrashItem() {
@@ -199,29 +168,6 @@ public class TrashLifecycleTest extends BaseEspressoTest {
     sleep(KEYBOARD_DELAY);
     onView(withId(R.id.password_request)).perform(closeSoftKeyboard());
     onView(isRoot()).perform(pressBack());
-  }
-
-  private static ViewAction waitUntil(String description, BooleanSupplier condition) {
-    return new ViewAction() {
-      @Override
-      public Matcher<View> getConstraints() {
-        return isRoot();
-      }
-
-      @Override
-      public String getDescription() {
-        return "wait until " + description;
-      }
-
-      @Override
-      public void perform(UiController uiController, View view) {
-        uiController.loopMainThreadUntilIdle();
-        long deadline = System.currentTimeMillis() + WAIT_TIMEOUT;
-        while (!condition.getAsBoolean() && System.currentTimeMillis() < deadline) {
-          uiController.loopMainThreadForAtLeast(POLL_INTERVAL);
-        }
-      }
-    };
   }
 
 }

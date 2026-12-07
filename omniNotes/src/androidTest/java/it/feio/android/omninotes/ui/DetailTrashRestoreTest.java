@@ -17,7 +17,6 @@
 
 package it.feio.android.omninotes.ui;
 
-import static androidx.test.espresso.Espresso.onData;
 import static androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
@@ -28,7 +27,6 @@ import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
-import static org.hamcrest.Matchers.allOf;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -37,14 +35,9 @@ import static org.junit.Assert.assertTrue;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
-import android.view.View;
-import android.widget.ListAdapter;
-import android.widget.ListView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.espresso.NoMatchingViewException;
-import androidx.test.espresso.UiController;
-import androidx.test.espresso.ViewAction;
 import androidx.test.espresso.contrib.RecyclerViewActions;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import it.feio.android.omninotes.R;
@@ -55,7 +48,6 @@ import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.NavigationItem;
 import it.feio.android.omninotes.utils.Navigation;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 import org.hamcrest.Description;
 import org.hamcrest.Matcher;
 import org.hamcrest.TypeSafeMatcher;
@@ -82,7 +74,8 @@ public class DetailTrashRestoreTest extends BaseEspressoTest {
     waitForTrash(note);
     assertFalse(isPinnedNotificationActive(note));
 
-    navigateToTrash();
+    navigateToDrawerItem(isTrashItem());
+    onView(isRoot()).perform(waitForCondition("trash list is shown", () -> notesListSize() == 1));
     onView(withId(R.id.list)).perform(RecyclerViewActions.actionOnItemAtPosition(0, click()));
     onView(isRoot()).perform(waitId(R.id.detail_title, TIMEOUT));
     clickUntrash();
@@ -138,30 +131,6 @@ public class DetailTrashRestoreTest extends BaseEspressoTest {
       openActionBarOverflowOrOptionsMenu(getInstrumentation().getTargetContext());
       onView(withText(R.string.untrash)).perform(click());
     }
-  }
-
-  private void navigateToTrash() {
-    openDrawer();
-    onView(isRoot()).perform(waitUntil("trash item is shown in the drawer",
-        () -> isTrashItemPresent(activityRule.getActivity().findViewById(R.id.drawer_nav_list))));
-    onData(isTrashItem())
-        .inAdapterView(allOf(withId(R.id.drawer_nav_list),
-            childAtPosition(withId(R.id.left_drawer), 1)))
-        .perform(scrollTo(), click());
-    onView(isRoot()).perform(waitUntil("trash list is shown", () -> notesListSize() == 1));
-  }
-
-  private static boolean isTrashItemPresent(ListView navigationList) {
-    ListAdapter adapter = navigationList.getAdapter();
-    if (adapter == null) {
-      return false;
-    }
-    for (int i = 0; i < adapter.getCount(); i++) {
-      if (isTrashItem().matches(adapter.getItem(i))) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private static Matcher<Object> isTrashItem() {
@@ -229,29 +198,6 @@ public class DetailTrashRestoreTest extends BaseEspressoTest {
   private NotificationManager notificationManager() {
     return (NotificationManager) ApplicationProvider.getApplicationContext()
         .getSystemService(Context.NOTIFICATION_SERVICE);
-  }
-
-  private static ViewAction waitUntil(String description, BooleanSupplier condition) {
-    return new ViewAction() {
-      @Override
-      public Matcher<View> getConstraints() {
-        return isRoot();
-      }
-
-      @Override
-      public String getDescription() {
-        return "wait until " + description;
-      }
-
-      @Override
-      public void perform(UiController uiController, View view) {
-        uiController.loopMainThreadUntilIdle();
-        long deadline = System.currentTimeMillis() + TIMEOUT;
-        while (!condition.getAsBoolean() && System.currentTimeMillis() < deadline) {
-          uiController.loopMainThreadForAtLeast(POLL_INTERVAL);
-        }
-      }
-    };
   }
 
   private void sleep(long millis) {
