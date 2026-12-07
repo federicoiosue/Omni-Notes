@@ -48,6 +48,7 @@ Thumbs.db
 # gradle directory
 .gradle
 build/
+.kotlin
 
 # Android Studio
 .navigation
