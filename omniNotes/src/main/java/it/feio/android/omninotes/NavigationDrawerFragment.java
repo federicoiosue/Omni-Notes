@@ -202,6 +202,10 @@ public class NavigationDrawerFragment extends Fragment {
     buildCategoriesMenu();
     LogDelegate.v("Finished categories menu initialization");
     mDrawerToggle.syncState();
+    if (mActivity.getSupportFragmentManager()
+        .findFragmentByTag(MainActivity.FRAGMENT_DETAIL_TAG) != null) {
+      mDrawerToggle.onDrawerSlide(mDrawerLayout, ARROW);
+    }
   }
 
   private void buildCategoriesMenu() {
