@@ -17,23 +17,37 @@
 
 package it.feio.android.omninotes.ui;
 
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
+import static it.feio.android.omninotes.ui.BaseEspressoTest.waitForCondition;
 import static it.feio.android.omninotes.utils.ConstantsBase.ACTION_SHORTCUT;
 import static it.feio.android.omninotes.utils.ConstantsBase.ACTION_WIDGET;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_KEY;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_NOTE;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.content.Intent;
+import android.graphics.drawable.Drawable;
 import android.os.Parcelable;
+import androidx.appcompat.graphics.drawable.DrawerArrowDrawable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
+import de.greenrobot.event.EventBus;
 import it.feio.android.omninotes.DetailFragment;
 import it.feio.android.omninotes.MainActivity;
+import it.feio.android.omninotes.R;
+import it.feio.android.omninotes.async.bus.NotesLoadedEvent;
+import it.feio.android.omninotes.async.bus.SwitchFragmentEvent;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
+import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -42,6 +56,8 @@ import org.junit.runner.RunWith;
 public class WidgetNoteIntentTest extends BaseAndroidTestCase {
 
   private static final long TIMEOUT = 5000;
+
+  private final CountDownLatch notesLoaded = new CountDownLatch(1);
 
   @Rule
   public ActivityTestRule<MainActivity> activityRule =
@@ -76,6 +92,35 @@ public class WidgetNoteIntentTest extends BaseAndroidTestCase {
     assertEquals(stored.get_id(), opened.get_id());
     assertEquals("Fresh by id", opened.getTitle());
     assertEquals("fresh content", opened.getContent());
+  }
+
+  @Test
+  public void lateNotesLoadedEventKeepsBackArrow() throws InterruptedException {
+    var stored = createTestNote("Back arrow", "content", 0);
+    var intent = widgetIntent();
+    intent.putExtra(INTENT_KEY, stored.get_id());
+    EventBus.getDefault().register(this);
+    try {
+      activityRule.launchActivity(intent);
+      waitForDetailNote();
+      assertTrue("The notes list did not load",
+          notesLoaded.await(TIMEOUT, TimeUnit.MILLISECONDS));
+      showBackArrow();
+      waitForBackArrow();
+
+      InstrumentationRegistry.getInstrumentation().runOnMainSync(
+          () -> EventBus.getDefault()
+              .post(new NotesLoadedEvent(Collections.singletonList(stored))));
+
+      float progress = navigationIconProgress();
+      assertBackArrow(progress);
+    } finally {
+      EventBus.getDefault().unregister(this);
+    }
+  }
+
+  public void onEvent(NotesLoadedEvent event) {
+    notesLoaded.countDown();
   }
 
   @Test
@@ -128,6 +173,35 @@ public class WidgetNoteIntentTest extends BaseAndroidTestCase {
     assertEquals(stored.get_id(), opened.get_id());
     assertEquals("Shortcut", opened.getTitle());
     assertEquals("fresh shortcut content", opened.getContent());
+  }
+
+  private void showBackArrow() {
+    InstrumentationRegistry.getInstrumentation().runOnMainSync(
+        () -> EventBus.getDefault().post(
+            new SwitchFragmentEvent(SwitchFragmentEvent.Direction.CHILDREN)));
+  }
+
+  private void waitForBackArrow() {
+    onView(isRoot()).perform(waitForCondition("back arrow is shown",
+        () -> navigationIconProgress() > 0.99f));
+  }
+
+  private void assertBackArrow(float progress) {
+    assertTrue("Toolbar navigation icon is not a DrawerArrowDrawable",
+        !Float.isNaN(progress));
+    assertEquals("Toolbar navigation icon must remain the back arrow; measured progress="
+        + progress, 1f, progress, 0.01f);
+  }
+
+  private float navigationIconProgress() {
+    var activity = activityRule.getActivity();
+    if (activity == null) {
+      return Float.NaN;
+    }
+    Toolbar toolbar = activity.findViewById(R.id.toolbar);
+    Drawable icon = toolbar.getNavigationIcon();
+    return icon instanceof DrawerArrowDrawable
+        ? ((DrawerArrowDrawable) icon).getProgress() : Float.NaN;
   }
 
   private static Intent widgetIntent() {

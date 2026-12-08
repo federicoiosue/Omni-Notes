@@ -36,6 +36,7 @@
     <changelogtext>[u]Fix[/u] Category color now changes only when confirmed</changelogtext>
     <changelogtext>[u]Fix[/u] Keyboard suggestions no longer appear in name, password and backup fields</changelogtext>
     <changelogtext>[u]Fix[/u] The navigation drawer now closes when selecting the current section</changelogtext>
+    <changelogtext>[u]Fix[/u] Notes opened from widgets now show the back arrow</changelogtext>
   </changelogversion>
 
   <changelogversion
