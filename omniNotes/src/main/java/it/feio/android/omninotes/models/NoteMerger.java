@@ -29,6 +29,20 @@ public final class NoteMerger {
     if (current == null || original == null) {
       return merged;
     }
+    boolean preservedFromCurrent = false;
+    if (Objects.equals(editor.getContent(), original.getContent())) {
+      merged.setContent(current.getContent());
+      preservedFromCurrent = true;
+    }
+    if (Objects.equals(editor.getTitle(), original.getTitle())) {
+      merged.setTitle(current.getTitle());
+      preservedFromCurrent = true;
+    }
+    if (preservedFromCurrent) {
+      // Preserved values belong to the current row, so keep its timestamp too: writing the
+      // editor's stale one would move the note back in time.
+      merged.setLastModification(current.getLastModification());
+    }
     if (Objects.equals(editor.getCategory(), original.getCategory())) {
       merged.setCategory(current.getCategory());
     }

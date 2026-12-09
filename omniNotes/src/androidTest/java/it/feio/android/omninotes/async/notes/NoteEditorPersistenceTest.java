@@ -66,7 +66,7 @@ public class NoteEditorPersistenceTest extends BaseAndroidTestCase {
   }
 
   @Test
-  public void discardPreservesExternalMetadata() {
+  public void discardPreservesExternalContentAndMetadata() {
     dbHelper.updateCategory(externalCategory);
     var original = createNote("original title", "original content");
     var editor = new Note(original);
@@ -82,7 +82,7 @@ public class NoteEditorPersistenceTest extends BaseAndroidTestCase {
 
     var reloaded = dbHelper.getNote(original.get_id());
     assertEquals("original title", reloaded.getTitle());
-    assertEquals("original content", reloaded.getContent());
+    assertEquals("external content", reloaded.getContent());
     assertEquals(externalCategory, reloaded.getCategory());
     assertTrue(reloaded.isArchived());
   }

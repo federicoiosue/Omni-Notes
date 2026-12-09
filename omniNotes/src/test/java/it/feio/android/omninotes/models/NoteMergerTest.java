@@ -31,7 +31,7 @@ public class NoteMergerTest {
   private final Category editorCategory = new Category(3L, "Editor", "editor", "#333333");
 
   @Test
-  public void unchangedEditorMetadataTakesCurrentDatabaseValues() {
+  public void unchangedEditorFieldsTakeCurrentDatabaseValues() {
     var original = note("original title", "original content");
     var editor = new Note(original);
     var current = note("database title", "database content");
@@ -45,8 +45,8 @@ public class NoteMergerTest {
 
     var merged = NoteMerger.mergePreservingExternalChanges(editor, original, current);
 
-    assertEquals("original title", merged.getTitle());
-    assertEquals("original content", merged.getContent());
+    assertEquals("database title", merged.getTitle());
+    assertEquals("database content", merged.getContent());
     assertEquals(externalCategory, merged.getCategory());
     assertTrue(merged.isArchived());
     assertTrue(merged.isTrashed());
@@ -103,7 +103,88 @@ public class NoteMergerTest {
   }
 
   @Test
-  public void discardKeepsCurrentMetadataAndOriginalContent() {
+  public void unchangedEditorContentTakesCurrentDatabaseContent() {
+    var original = note("original title", "original content");
+    var editor = new Note(original);
+    var current = note("original title", "database content");
+
+    var merged = NoteMerger.mergePreservingExternalChanges(editor, original, current);
+
+    assertEquals("database content", merged.getContent());
+    assertEquals("original title", merged.getTitle());
+  }
+
+  @Test
+  public void changedEditorContentWinsOverCurrentDatabaseContent() {
+    var original = note("original title", "original content");
+    var editor = new Note(original);
+    editor.setContent("editor content");
+    var current = note("original title", "database content");
+
+    var merged = NoteMerger.mergePreservingExternalChanges(editor, original, current);
+
+    assertEquals("editor content", merged.getContent());
+  }
+
+  @Test
+  public void unchangedEditorTitleTakesCurrentDatabaseTitle() {
+    var original = note("original title", "original content");
+    var editor = new Note(original);
+    var current = note("database title", "original content");
+
+    var merged = NoteMerger.mergePreservingExternalChanges(editor, original, current);
+
+    assertEquals("database title", merged.getTitle());
+    assertEquals("original content", merged.getContent());
+  }
+
+  @Test
+  public void changedEditorTitleAndContentWinOverCurrentDatabaseValues() {
+    var original = note("original title", "original content");
+    original.setLastModification(1000L);
+    var editor = new Note(original);
+    editor.setLastModification(3000L);
+    editor.setTitle("editor title");
+    editor.setContent("editor content");
+    var current = note("database title", "database content");
+    current.setLastModification(2000L);
+
+    var merged = NoteMerger.mergePreservingExternalChanges(editor, original, current);
+
+    assertEquals("editor title", merged.getTitle());
+    assertEquals("editor content", merged.getContent());
+    assertEquals(Long.valueOf(3000L), merged.getLastModification());
+  }
+
+  @Test
+  public void nullEditorAndOriginalContentTakesCurrentDatabaseContent() {
+    var original = note("original title", null);
+    var editor = new Note(original);
+    var current = note("original title", "database content");
+
+    var merged = NoteMerger.mergePreservingExternalChanges(editor, original, current);
+
+    assertEquals("database content", merged.getContent());
+  }
+
+  @Test
+  public void preservedContentKeepsCurrentLastModification() {
+    var original = note("original title", "original content");
+    original.setLastModification(1000L);
+    var editor = new Note(original);
+    editor.setTitle("editor title");
+    var current = note("database title", "database content");
+    current.setLastModification(2000L);
+
+    var merged = NoteMerger.mergePreservingExternalChanges(editor, original, current);
+
+    assertEquals("editor title", merged.getTitle());
+    assertEquals("database content", merged.getContent());
+    assertEquals(Long.valueOf(2000L), merged.getLastModification());
+  }
+
+  @Test
+  public void discardKeepsCurrentDatabaseValues() {
     var original = note("original title", "original content");
     original.setCategory(originalCategory);
     var current = note("database title", "database content");
@@ -113,8 +194,8 @@ public class NoteMergerTest {
 
     var merged = NoteMerger.mergePreservingExternalChanges(original, original, current);
 
-    assertEquals("original title", merged.getTitle());
-    assertEquals("original content", merged.getContent());
+    assertEquals("database title", merged.getTitle());
+    assertEquals("database content", merged.getContent());
     assertEquals(externalCategory, merged.getCategory());
     assertTrue(merged.isArchived());
     assertEquals("2000", merged.getAlarm());
