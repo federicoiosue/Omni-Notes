@@ -188,6 +188,7 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import org.apache.commons.collections4.CollectionUtils;
 
@@ -295,6 +296,65 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
     super.onResume();
     activityPausing = false;
     EventBus.getDefault().register(this);
+    reloadNoteIfExternallyUpdated();
+  }
+
+  private void reloadNoteIfExternallyUpdated() {
+    if (note == null || note.get_id() == null || noteTmp == null || noteOriginal == null
+        || mergedNotesIds != null
+        || Boolean.TRUE.equals(note.isLocked())
+        || Boolean.TRUE.equals(noteTmp.isLocked())
+        || isNoteLockedAndUnverified()
+        || !saveNotNeeded()) {
+      return;
+    }
+
+    Note storedNote = DbHelper.getInstance().getNote(note.get_id());
+    if (storedNote == null || Boolean.TRUE.equals(storedNote.isTrashed())
+        || Boolean.TRUE.equals(storedNote.isLocked())) {
+      return;
+    }
+
+    if (!isContentOnlyChange(storedNote)) {
+      return;
+    }
+
+    noteOriginal = new Note(storedNote);
+    note = new Note(storedNote);
+    noteTmp = new Note(storedNote);
+    initViews();
+    mainActivity.supportInvalidateOptionsMenu();
+    LogDelegate.d("Reloaded note " + note.get_id() + " after external update");
+  }
+
+  /**
+   * Reloads only when content is the sole observable change (last_modification may move too):
+   * editor views have no reset branch, so any other difference could show stale metadata.
+   */
+  private boolean isContentOnlyChange(Note storedNote) {
+    if (Objects.equals(storedNote.getContent(), note.getContent())) {
+      return false;
+    }
+    Note baseline = new Note(note);
+    baseline.setContent(storedNote.getContent());
+    baseline.setLastModification(storedNote.getLastModification());
+    return baseline.equals(storedNote)
+        && Objects.equals(baseline.isReminderFired(), storedNote.isReminderFired())
+        && haveSameAttachments(baseline, storedNote);
+  }
+
+  private boolean haveSameAttachments(Note first, Note second) {
+    List<Attachment> firstAttachments = first.getAttachmentsList();
+    List<Attachment> secondAttachments = second.getAttachmentsList();
+    if (firstAttachments.size() != secondAttachments.size()) {
+      return false;
+    }
+    for (int i = 0; i < firstAttachments.size(); i++) {
+      if (!Objects.equals(firstAttachments.get(i).getId(), secondAttachments.get(i).getId())) {
+        return false;
+      }
+    }
+    return true;
   }
 
   @Override
@@ -613,7 +673,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
     String creation = DateHelper
         .getFormattedDate(noteTmp.getCreation(), Prefs.getBoolean(PREF_PRETTIFIED_DATES, true));
     binding.creation
-        .append(creation.length() > 0 ? getString(R.string.creation) + " " + creation : "");
+        .setText(creation.length() > 0 ? getString(R.string.creation) + " " + creation : "");
     if (binding.creation.getText().length() == 0) {
       binding.creation.setVisibility(View.GONE);
     }
@@ -622,7 +682,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
         .getFormattedDate(noteTmp.getLastModification(), Prefs.getBoolean(
             PREF_PRETTIFIED_DATES, true));
     binding.lastModification
-        .append(lastModification.length() > 0 ? getString(R.string.last_update) + " " +
+        .setText(lastModification.length() > 0 ? getString(R.string.last_update) + " " +
             lastModification : "");
     if (binding.lastModification.getText().length() == 0) {
       binding.lastModification.setVisibility(View.GONE);
@@ -715,10 +775,12 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
 
   private void initViewAttachments() {
     // Attachments position based on preferences
-    if (Prefs.getBoolean(PREF_ATTACHMENTS_ON_BOTTOM, false)) {
-      binding.detailAttachmentsBelow.inflate();
-    } else {
-      binding.detailAttachmentsAbove.inflate();
+    if (binding.detailRoot.findViewById(R.id.gridview) == null) {
+      if (Prefs.getBoolean(PREF_ATTACHMENTS_ON_BOTTOM, false)) {
+        binding.detailAttachmentsBelow.inflate();
+      } else {
+        binding.detailAttachmentsAbove.inflate();
+      }
     }
     mGridView = binding.detailRoot.findViewById(R.id.gridview);
 
@@ -869,14 +931,29 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   }
 
   private void initViewContent() {
+    // convert() re-adds this watcher when restoring the text view: remove it first to avoid duplicates.
+    binding.fragmentDetailContent.detailContent.removeTextChangedListener(this);
+    if (toggleChecklistView instanceof CheckListView && mChecklistManager != null) {
+      try {
+        View restoredView = mChecklistManager.convert(toggleChecklistView);
+        if (restoredView != null) {
+          mChecklistManager.replaceViews(toggleChecklistView, restoredView);
+          toggleChecklistView = restoredView;
+        }
+      } catch (ViewNotSupportedException e) {
+        LogDelegate.e("Error switching checklist view", e);
+      }
+    }
     binding.fragmentDetailContent.detailContent.setText(noteTmp.getContent());
     binding.fragmentDetailContent.detailContent.gatherLinksForText();
     binding.fragmentDetailContent.detailContent.setOnTextLinkClickListener(textLinkClickListener);
     // Avoids focused line goes under the keyboard
+    binding.fragmentDetailContent.detailContent.removeTextChangedListener(this);
     binding.fragmentDetailContent.detailContent.addTextChangedListener(this);
 
     // Restore checklist
     toggleChecklistView = binding.fragmentDetailContent.detailContent;
+    AlphaManager.setAlpha(toggleChecklistView, 1);
     if (noteTmp.isChecklist()) {
       noteTmp.setChecklist(false);
       AlphaManager.setAlpha(toggleChecklistView, 0);
