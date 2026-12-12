@@ -137,12 +137,31 @@ public class NoteEditorPersistenceTest extends BaseAndroidTestCase {
     assertEquals(saved.getLastModification(), editor.getLastModification());
     assertEquals(saved.getLastModification(), editorSnapshot.getLastModification());
 
+    original = new Note(saved);
     editor.setTitle("A");
     assertTrue("saveNotNeeded would skip the second save", editor.isChanged(editorSnapshot));
 
     new SaveNoteTask(true, original, editorSnapshot).doInBackground(editor);
 
     assertEquals("A", dbHelper.getNote(original.get_id()).getTitle());
+  }
+
+  @Test
+  public void revertWithStaleOriginalKeepsCurrentDatabaseValue() {
+    var original = createNote("A", "content");
+    var editorSnapshot = new Note(original);
+    var editor = new Note(original);
+
+    editor.setTitle("B");
+    new SaveNoteTask(true, original, editorSnapshot).doInBackground(editor);
+    assertEquals("B", dbHelper.getNote(original.get_id()).getTitle());
+
+    // Real callers advance original after saving (DetailFragment.onSaveFinished);
+    // with a stale baseline the revert looks untouched and the DB value wins.
+    editor.setTitle("A");
+    new SaveNoteTask(true, original, editorSnapshot).doInBackground(editor);
+
+    assertEquals("B", dbHelper.getNote(original.get_id()).getTitle());
   }
 
   @Test

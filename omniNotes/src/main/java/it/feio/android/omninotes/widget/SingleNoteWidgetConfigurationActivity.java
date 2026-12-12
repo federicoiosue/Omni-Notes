@@ -50,10 +50,13 @@ import java.util.Locale;
 
 public class SingleNoteWidgetConfigurationActivity extends Activity {
 
+  private static final String STATE_SELECTED_NOTE_ID = "selected_note_id";
+
   private int appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
-  private Note selectedNote;
+  private Long selectedNoteId;
   private Button confirmButton;
   private NotesAdapter adapter;
+  private ListView listView;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -69,17 +72,29 @@ public class SingleNoteWidgetConfigurationActivity extends Activity {
     }
 
     adapter = new NotesAdapter(this);
-    ListView listView = findViewById(R.id.single_note_widget_list);
+    listView = findViewById(R.id.single_note_widget_list);
     listView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
     listView.setDrawSelectorOnTop(true);
     listView.setAdapter(adapter);
     listView.setOnItemClickListener((parent, view, position, id) -> {
-      selectedNote = adapter.getItem(position);
-      confirmButton.setEnabled(selectedNote != null && selectedNote.get_id() != null);
+      Note note = adapter.getItem(position);
+      selectedNoteId = note != null ? note.get_id() : null;
+      adapter.setSelectedNoteId(selectedNoteId);
+      listView.setItemChecked(position, true);
+      updateConfirmButton();
     });
 
     confirmButton = findViewById(R.id.single_note_widget_confirm);
     confirmButton.setOnClickListener(v -> confirmSelection());
+
+    if (savedInstanceState != null) {
+      long restoredNoteId = savedInstanceState.getLong(STATE_SELECTED_NOTE_ID, -1L);
+      if (restoredNoteId != -1L) {
+        selectedNoteId = restoredNoteId;
+        adapter.setSelectedNoteId(selectedNoteId);
+      }
+    }
+    updateConfirmButton();
 
     EditText search = findViewById(R.id.single_note_widget_search);
     search.addTextChangedListener(new TextWatcher() {
@@ -93,21 +108,46 @@ public class SingleNoteWidgetConfigurationActivity extends Activity {
 
       @Override
       public void afterTextChanged(Editable s) {
-        selectedNote = null;
-        confirmButton.setEnabled(false);
         adapter.filter(s != null ? s.toString() : "");
+        syncSelection();
       }
     });
 
     new LoadNotesTask(this).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
   }
 
+  @Override
+  protected void onSaveInstanceState(Bundle outState) {
+    if (selectedNoteId != null) {
+      outState.putLong(STATE_SELECTED_NOTE_ID, selectedNoteId);
+    }
+    super.onSaveInstanceState(outState);
+  }
+
+  private void syncSelection() {
+    if (selectedNoteId != null && adapter.isLoaded() && !adapter.contains(selectedNoteId)) {
+      selectedNoteId = null;
+      adapter.setSelectedNoteId(null);
+    }
+    int position = selectedNoteId != null ? adapter.getPosition(selectedNoteId) : -1;
+    if (position >= 0) {
+      listView.setItemChecked(position, true);
+    } else {
+      listView.clearChoices();
+    }
+    updateConfirmButton();
+  }
+
+  private void updateConfirmButton() {
+    confirmButton.setEnabled(selectedNoteId != null);
+  }
+
   private void confirmSelection() {
-    if (selectedNote == null || selectedNote.get_id() == null) {
+    if (selectedNoteId == null) {
       return;
     }
 
-    Note currentNote = DbHelper.getInstance().getNote(selectedNote.get_id());
+    Note currentNote = DbHelper.getInstance().getNote(selectedNoteId);
     if (currentNote == null || Boolean.TRUE.equals(currentNote.isTrashed())) {
       rejectSelection(R.string.widget_single_note_unavailable);
       return;
@@ -118,7 +158,7 @@ public class SingleNoteWidgetConfigurationActivity extends Activity {
     }
 
     Prefs.edit().putString(PREF_WIDGET_NOTE_PREFIX + appWidgetId,
-        String.valueOf(selectedNote.get_id())).apply();
+        String.valueOf(selectedNoteId)).apply();
     SingleNoteWidgetProvider
         .updateAppWidget(this, AppWidgetManager.getInstance(this), appWidgetId);
 
@@ -171,6 +211,7 @@ public class SingleNoteWidgetConfigurationActivity extends Activity {
       SingleNoteWidgetConfigurationActivity activity = activityReference.get();
       if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
         activity.adapter.setNotes(notes);
+        activity.syncSelection();
       }
     }
   }
@@ -182,6 +223,8 @@ public class SingleNoteWidgetConfigurationActivity extends Activity {
     private final List<SearchableNote> allNotes = new ArrayList<>();
     private final List<SearchableNote> visibleNotes = new ArrayList<>();
     private String query = "";
+    private Long selectedNoteId;
+    private boolean loaded;
 
     NotesAdapter(Context context) {
       this.context = context;
@@ -191,6 +234,7 @@ public class SingleNoteWidgetConfigurationActivity extends Activity {
     void setNotes(List<SearchableNote> notes) {
       allNotes.clear();
       allNotes.addAll(notes);
+      loaded = true;
       filter(query);
     }
 
@@ -208,6 +252,33 @@ public class SingleNoteWidgetConfigurationActivity extends Activity {
         }
       }
       notifyDataSetChanged();
+    }
+
+    void setSelectedNoteId(Long selectedNoteId) {
+      this.selectedNoteId = selectedNoteId;
+      notifyDataSetChanged();
+    }
+
+    int getPosition(Long noteId) {
+      for (int i = 0; i < visibleNotes.size(); i++) {
+        if (noteId.equals(visibleNotes.get(i).note.get_id())) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    boolean contains(Long noteId) {
+      for (SearchableNote searchableNote : allNotes) {
+        if (noteId.equals(searchableNote.note.get_id())) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    boolean isLoaded() {
+      return loaded;
     }
 
     @Override
@@ -230,6 +301,9 @@ public class SingleNoteWidgetConfigurationActivity extends Activity {
       View view = convertView != null ? convertView
           : inflater.inflate(R.layout.note_layout_widget, parent, false);
       Note note = getItem(position);
+
+      view.setBackgroundResource(R.drawable.note_selector_activated);
+      view.setActivated(selectedNoteId != null && selectedNoteId.equals(note.get_id()));
 
       ((TextView) view.findViewById(R.id.note_title)).setText(safe(note.getTitle()));
       ((TextView) view.findViewById(R.id.note_content)).setText(safe(note.getContent()));
