@@ -112,6 +112,7 @@
           android:layout_gravity="top|end"
           android:src="@drawable/ic_favorite_black_24dp"
           android:alpha="0.6"
+          android:contentDescription="@string/favorites"
           android:visibility="gone" />
       </LinearLayout>
 
