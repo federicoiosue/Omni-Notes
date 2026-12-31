@@ -150,6 +150,11 @@
     <string name="grid_view">Vista en grella</string>
     <string name="add_shortcut">Engadir atallo</string>
     <string name="shortcut_added">O atallo engadiuse á pantalla de inicio</string>
+    <string name="favorites">Favoritos</string>
+    <string name="add_favorite">Engadir a favoritos</string>
+    <string name="remove_favorite">Eliminar de favoritos</string>
+    <string name="favorite_added">Engadido a favoritos</string>
+    <string name="favorite_removed">Eliminado de favoritos</string>
     <string name="shortcut_note_deleted">O atalla apunta a unha nota xa eliminada</string>
     <string name="widget_simple_description">Widget simple con botóns</string>
     <string name="widget_list_description">Widget con listaxe navegable e botón</string>

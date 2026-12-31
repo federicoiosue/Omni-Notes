@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Zástupce již není platný</string>
     <string name="pin_note">Připnout poznámka</string>
     <string name="pined_note">Připnutá poznámka jako oznámení</string>
+    <string name="favorites">Oblíbené</string>
+    <string name="add_favorite">Přidat do oblíbených</string>
+    <string name="remove_favorite">Odebrat z oblíbených</string>
+    <string name="favorite_added">Přidáno do oblíbených</string>
+    <string name="favorite_removed">Odebráno z oblíbených</string>
     <string name="shortcut_note_deleted">Zástupce odkazuje na smazanou poznámku</string>
     <string name="widget_simple_description">Jednoduchý widget s tlačítky</string>
     <string name="widget_list_description">Rolovací seznam s tlačítky</string>

@@ -161,6 +161,11 @@
     <string name="shortcut_disabled">Acceso directo ya no válido</string>
     <string name="pin_note">Anclar nota</string>
     <string name="pined_note">Nota fijada como notificación</string>
+    <string name="favorites">Favoritos</string>
+    <string name="add_favorite">Añadir a favoritos</string>
+    <string name="remove_favorite">Eliminar de favoritos</string>
+    <string name="favorite_added">Añadido a favoritos</string>
+    <string name="favorite_removed">Eliminado de favoritos</string>
     <string name="shortcut_note_deleted">El acceso directo apunta a una nota eliminada</string>
     <string name="widget_simple_description">Widget simple con botones</string>
     <string name="widget_list_description">Widget de lista desplazable con botones</string>

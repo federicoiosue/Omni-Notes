@@ -157,6 +157,11 @@
     <string name="shortcut_added">Parancsikon létrehozva a kezdőképernyőn</string>
     <string name="pin_note">Jegyzet rögzítése</string>
     <string name="pined_note">Rögzített jegyzet mint értesítés</string>
+    <string name="favorites">Kedvencek</string>
+    <string name="add_favorite">Hozzáadás a kedvencekhez</string>
+    <string name="remove_favorite">Eltávolítás a kedvencekből</string>
+    <string name="favorite_added">Hozzáadva a kedvencekhez</string>
+    <string name="favorite_removed">Eltávolítva a kedvencekből</string>
     <string name="shortcut_note_deleted">Hivatkozás törölt jegyzethez</string>
     <string name="widget_simple_description">Egyszerű widget gombokkal</string>
     <string name="widget_list_description">Gördülő lista widget gombokkal</string>

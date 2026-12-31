@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">میان‌بر دیگر معتبر نیست</string>
     <string name="pin_note">سنجاق کردن یادداشت</string>
     <string name="pined_note">یادداشت به عنوان اعلان سنجاق شد</string>
+    <string name="favorites">علاقه‌مندی‌ها</string>
+    <string name="add_favorite">افزودن به علاقه‌مندی‌ها</string>
+    <string name="remove_favorite">حذف از علاقه‌مندی‌ها</string>
+    <string name="favorite_added">به علاقه‌مندی‌ها افزوده شد</string>
+    <string name="favorite_removed">از علاقه‌مندی‌ها حذف شد</string>
     <string name="shortcut_note_deleted">میان‌بر به یادداشت حذف شده اشاره می‌کند</string>
     <string name="widget_simple_description">ابزارک ساده با دکمه</string>
     <string name="widget_list_description">پیمایش ابزارک سیاهه با دکمه</string>

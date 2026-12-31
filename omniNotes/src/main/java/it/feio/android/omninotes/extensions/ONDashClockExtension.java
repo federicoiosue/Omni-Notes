@@ -123,7 +123,9 @@ public class ONDashClockExtension extends DashClockExtension {
     List<Note> reminders = new ArrayList<>();
     List<Note> today = new ArrayList<>();
     List<Note> tomorrow = new ArrayList<>();
-    for (Note note : DbHelper.getInstance().getNotesActive()) {
+    for (Note note : DbHelper.getInstance().getNotes(
+        " WHERE " + DbHelper.KEY_ARCHIVED + " IS NOT 1 AND " + DbHelper.KEY_TRASHED + " IS NOT 1 ",
+        true)) {
       activeNotes.add(note);
       if (note.getAlarm() != null && !note.isReminderFired()) {
         reminders.add(note);

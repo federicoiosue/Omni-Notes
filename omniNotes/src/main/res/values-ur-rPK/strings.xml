@@ -103,6 +103,11 @@
     <string name="grid_view">گرڈ ویو</string>
     <string name="add_shortcut">شارٹ کٹ شامل کریں</string>
     <string name="shortcut_added">ہوم اسکرین میں شارٹ کٹ شامل کیا گیا.</string>
+    <string name="favorites">پسندیدہ</string>
+    <string name="add_favorite">پسندیدہ میں شامل کریں</string>
+    <string name="remove_favorite">پسندیدہ سے ہٹائیں</string>
+    <string name="favorite_added">پسندیدہ میں شامل کر دیا گیا</string>
+    <string name="favorite_removed">پسندیدہ سے ہٹا دیا گیا</string>
     <string name="shortcut_note_deleted">حذف شدہ نوٹ کی طرف شارٹ کٹ پوائنٹس</string>
     <string name="widget_simple_description">بٹن کے ساتھ سادہ ویجیٹ</string>
     <string name="widget_list_description">بٹن کے ساتھ فہرست ویجیٹ طومار کر رہا ہے</string>

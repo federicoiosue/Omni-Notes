@@ -160,6 +160,11 @@
     <string name="shortcut_disabled">Snarvei ikke gyldig lenger</string>
     <string name="pin_note">Fest notat</string>
     <string name="pined_note">Festet notat som varsel</string>
+    <string name="favorites">Favoritter</string>
+    <string name="add_favorite">Legg til i favoritter</string>
+    <string name="remove_favorite">Fjern fra favoritter</string>
+    <string name="favorite_added">Lagt til i favoritter</string>
+    <string name="favorite_removed">Fjernet fra favoritter</string>
     <string name="shortcut_note_deleted">Snarvei peker til et slettet notat</string>
     <string name="widget_simple_description">Enkel modul med knapper</string>
     <string name="widget_list_description">Rullende listemodul med knapper</string>

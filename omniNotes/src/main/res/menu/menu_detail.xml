@@ -77,6 +77,20 @@
     android:visible="false"
     app:showAsAction="ifRoom" />
   <item
+    android:id="@+id/menu_favorite"
+    android:icon="@drawable/ic_favorite_black_24dp"
+    android:orderInCategory="650"
+    android:title="@string/add_favorite"
+    android:visible="false"
+    app:showAsAction="ifRoom" />
+  <item
+    android:id="@+id/menu_unfavorite"
+    android:icon="@drawable/ic_favorite_black_24dp"
+    android:orderInCategory="650"
+    android:title="@string/remove_favorite"
+    android:visible="false"
+    app:showAsAction="ifRoom" />
+  <item
     android:id="@+id/menu_add_shortcut"
     android:orderInCategory="700"
     android:title="@string/add_shortcut"
