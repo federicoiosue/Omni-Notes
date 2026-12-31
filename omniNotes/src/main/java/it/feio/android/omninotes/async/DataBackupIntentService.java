@@ -89,13 +89,14 @@ public class DataBackupIntentService extends IntentService implements OnAttachin
         Uri.parse(Prefs.getString(PREF_BACKUP_FOLDER_URI, null))).createDirectory(backupName);
 
     BackupHelper.exportNotes(backupDir, mNotificationsHelper);
-    BackupHelper.exportAttachments(backupDir, mNotificationsHelper);
+    var attachmentsCount = BackupHelper.exportAttachments(backupDir, mNotificationsHelper);
 
     String duration = formatDuration(SystemClock.elapsedRealtime() - startTime);
     LogDelegate.d("Data export completed in " + duration);
+    logAttachmentsCount("exported", attachmentsCount);
     var readableBackupFolder = BackupHelper.getBackupFolderPath() + "/" + backupName;
     mNotificationsHelper.finish(getString(R.string.data_export_completed),
-        withDuration(readableBackupFolder, duration));
+        withDuration(readableBackupFolder, duration) + "\n" + attachmentsSummary(attachmentsCount));
   }
 
   @TargetApi(VERSION_CODES.O)
@@ -109,19 +110,22 @@ public class DataBackupIntentService extends IntentService implements OnAttachin
     }
 
     long startTime = SystemClock.elapsedRealtime();
+    BackupProcessHelper.AttachmentsCount attachmentsCount;
     try {
       BackupHelper.restoreNotes(backupDir.get(), mNotificationsHelper);
-      BackupHelper.importAttachments(backupDir.get(), mNotificationsHelper);
+      attachmentsCount = BackupHelper.importAttachments(backupDir.get(), mNotificationsHelper);
     } finally {
       rescheduleReminders();
     }
 
     String duration = formatDuration(SystemClock.elapsedRealtime() - startTime);
     LogDelegate.d("Data import completed in " + duration);
+    logAttachmentsCount("imported", attachmentsCount);
     mNotificationsHelper.cancel();
 
     createNotification(intent, this, getString(R.string.data_import_completed),
-        withDuration(getString(R.string.click_to_refresh_application), duration));
+        withDuration(getString(R.string.click_to_refresh_application), duration) + "\n"
+            + attachmentsSummary(attachmentsCount));
 
     // Performs auto-backup filling after backup restore
 //        if (Prefs.getBoolean(Constants.PREF_ENABLE_AUTOBACKUP, false)) {
@@ -164,6 +168,23 @@ public class DataBackupIntentService extends IntentService implements OnAttachin
 
   private String withDuration(String message, String duration) {
     return message + " (" + getString(R.string.backup_completed_in, duration) + ")";
+  }
+
+  private String attachmentsSummary(BackupProcessHelper.AttachmentsCount count) {
+    return BackupProcessHelper.formatAttachmentsSummary(count.getExpected(), count.getActual(),
+        getString(R.string.backup_attachments_summary),
+        getString(R.string.backup_attachments_summary_warning));
+  }
+
+  private void logAttachmentsCount(String operation,
+      BackupProcessHelper.AttachmentsCount count) {
+    String message = "Attachments " + operation + ": " + count.getActual() + "/"
+        + count.getExpected();
+    if (BackupProcessHelper.isAttachmentsCountMismatch(count.getExpected(), count.getActual())) {
+      LogDelegate.w(message);
+    } else {
+      LogDelegate.d(message);
+    }
   }
 
   private void createNotification(Intent intent, Context context, String title, String message) {

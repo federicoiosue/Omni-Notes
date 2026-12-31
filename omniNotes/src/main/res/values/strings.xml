@@ -105,6 +105,8 @@
   <string name="data_import_completed">Data restore completed</string>
   <string name="backup_note_progress">Note %1$d/%2$d</string>
   <string name="backup_completed_in">Completed in %1$s</string>
+  <string name="backup_attachments_summary">Attachments %1$d/%2$d</string>
+  <string name="backup_attachments_summary_warning">Attachments %1$d/%2$d: check the log</string>
   <string name="backup_duration_seconds">%1$ds</string>
   <string name="backup_duration_minutes_seconds">%1$dm %2$ds</string>
   <string name="click_to_refresh_application">Click to refresh application</string>

@@ -38,6 +38,7 @@ import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.async.DataBackupIntentService;
 import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.exceptions.checked.BackupAttachmentException;
+import it.feio.android.omninotes.helpers.BackupProcessHelper.AttachmentsCount;
 import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Attachment;
 import it.feio.android.omninotes.models.Note;
@@ -53,8 +54,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import lombok.experimental.UtilityClass;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -108,15 +107,15 @@ public final class BackupHelper {
   /**
    * Export attachments to backup folder notifying for each attachment copied
    */
-  public static void exportAttachments(DocumentFileCompat backupDir, NotificationsHelper notificationsHelper) {
+  public static AttachmentsCount exportAttachments(DocumentFileCompat backupDir,
+      NotificationsHelper notificationsHelper) {
     DocumentFileCompat attachmentsDestinationDir = backupDir.createDirectory(StorageHelper.getAttachmentDir().getName());
     List<Attachment> list = DbHelper.getInstance().getAllAttachments();
-    exportAttachments(notificationsHelper, attachmentsDestinationDir, list, null);
+    return exportAttachments(notificationsHelper, attachmentsDestinationDir, list, null);
   }
 
-  public static boolean exportAttachments(NotificationsHelper notificationsHelper,
+  public static AttachmentsCount exportAttachments(NotificationsHelper notificationsHelper,
       DocumentFileCompat destinationattachmentsDir, List<Attachment> list, List<Attachment> listOld) {
-    boolean result = true;
     listOld = listOld == null ? Collections.emptyList() : listOld;
     int exported = 0;
     int failed = 0;
@@ -128,7 +127,6 @@ public final class BackupHelper {
         ++exported;
       } catch (BackupAttachmentException e) {
         ++failed;
-        result = false;
         failedString = " (" + failed + " " + getAppContext().getString(R.string.failed) + ")";
       }
 
@@ -140,7 +138,7 @@ public final class BackupHelper {
         .forEach(attachment -> destinationattachmentsDir.findFile(
             attachment.getUri().getLastPathSegment()).delete());
 
-    return result;
+    return new AttachmentsCount(list.size(), exported);
   }
 
   private static void notifyNoteBackup(NotificationsHelper notificationsHelper, int current,
@@ -167,8 +165,10 @@ public final class BackupHelper {
     try {
       var destinationAttachment = attachmentsDestination.createFile("",
           attachment.getUri().getLastPathSegment());
-      DocumentFileHelper.copyFileTo(getAppContext(), new File(attachment.getUri().getPath()),
-          destinationAttachment);
+      if (!DocumentFileHelper.copyFileTo(getAppContext(), new File(attachment.getUri().getPath()),
+          destinationAttachment)) {
+        throw new IOException("Attachment copy failed");
+      }
     } catch (Exception e) {
       LogDelegate.e("Error during attachment backup: " + attachment.getUriPath(), e);
       throw new BackupAttachmentException(e);
@@ -245,30 +245,31 @@ public final class BackupHelper {
   /**
    * Import attachments from backup folder notifying for each imported item
    */
-  public static boolean importAttachments(DocumentFileCompat backupDir, NotificationsHelper notificationsHelper) {
-    AtomicBoolean result = new AtomicBoolean(true);
+  public static AttachmentsCount importAttachments(DocumentFileCompat backupDir,
+      NotificationsHelper notificationsHelper) {
+    ArrayList<Attachment> attachments = DbHelper.getInstance().getAllAttachments();
     File attachmentsDir = StorageHelper.getAttachmentDir();
     var backupAttachmentsDir = backupDir.findFile(attachmentsDir.getName());
-    if (!backupAttachmentsDir.exists()) {
-      return false;
+    if (backupAttachmentsDir == null || !backupAttachmentsDir.exists()) {
+      return new AttachmentsCount(attachments.size(), 0);
     }
 
-    AtomicInteger imported = new AtomicInteger();
-    ArrayList<Attachment> attachments = DbHelper.getInstance().getAllAttachments();
-    var BackupedAttachments = backupAttachmentsDir.listFiles();
-    attachments.forEach(attachment -> {
+    int imported = 0;
+    var backupedAttachments = backupAttachmentsDir.listFiles();
+    for (Attachment attachment : attachments) {
       try {
-        importAttachment(BackupedAttachments, attachmentsDir, attachment);
-        if (notificationsHelper != null) {
-          notificationsHelper.updateMessage(
-              TextHelper.capitalize(getAppContext().getString(R.string.attachment)) + " "
-                  + imported.incrementAndGet() + "/" + attachments.size());
-        }
+        importAttachment(backupedAttachments, attachmentsDir, attachment);
       } catch (BackupAttachmentException e) {
-        result.set(false);
+        continue;
       }
-    });
-    return result.get();
+      ++imported;
+      if (notificationsHelper != null) {
+        notificationsHelper.updateMessage(
+            TextHelper.capitalize(getAppContext().getString(R.string.attachment)) + " "
+                + imported + "/" + attachments.size());
+      }
+    }
+    return new AttachmentsCount(attachments.size(), imported);
   }
 
   static void importAttachment(List<DocumentFileCompat> backupedAttachments, File attachmentsDir,
@@ -278,7 +279,9 @@ public final class BackupHelper {
       File destinationAttachment = new File(attachmentsDir, attachmentName);
       var backupedAttachment = backupedAttachments.stream().filter(ba -> attachmentName.equals(ba.getName()))
           .findFirst().get();
-      DocumentFileHelper.copyFileTo(getAppContext(), backupedAttachment, destinationAttachment);
+      if (!DocumentFileHelper.copyFileTo(getAppContext(), backupedAttachment, destinationAttachment)) {
+        throw new IOException("Attachment copy failed");
+      }
     } catch (Exception e) {
       LogDelegate.e("Error importing the attachment " + attachment.getUri().getPath(), e);
       throw new BackupAttachmentException(e);
