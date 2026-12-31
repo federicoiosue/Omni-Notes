@@ -18,6 +18,9 @@
 package it.feio.android.omninotes.helpers;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import it.feio.android.omninotes.BaseUnitTest;
 import org.junit.Test;
@@ -43,5 +46,23 @@ public class BackupProcessHelperTest extends BaseUnitTest {
     assertArrayEquals(new long[]{0, 59}, BackupProcessHelper.splitDuration(59_999));
     assertArrayEquals(new long[]{1, 0}, BackupProcessHelper.splitDuration(60_000));
     assertArrayEquals(new long[]{2, 5}, BackupProcessHelper.splitDuration(125_000));
+  }
+
+  @Test
+  public void detectsAttachmentsCountMismatch() {
+    assertFalse(BackupProcessHelper.isAttachmentsCountMismatch(5, 5));
+    assertTrue(BackupProcessHelper.isAttachmentsCountMismatch(5, 4));
+    assertTrue(BackupProcessHelper.isAttachmentsCountMismatch(4, 5));
+  }
+
+  @Test
+  public void formatsAttachmentsSummary() {
+    String summary = "Attachments %1$d/%2$d";
+    String warning = "Attachments %1$d/%2$d: check the log";
+
+    assertEquals("Attachments 5/5",
+        BackupProcessHelper.formatAttachmentsSummary(5, 5, summary, warning));
+    assertEquals("Attachments 4/5: check the log",
+        BackupProcessHelper.formatAttachmentsSummary(5, 4, summary, warning));
   }
 }

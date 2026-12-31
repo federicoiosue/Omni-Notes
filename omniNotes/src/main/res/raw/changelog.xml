@@ -21,6 +21,7 @@
     versionName="6.6.0">
     <changelogtext>[b]New![/b] New widget showing a full note, with checklists you can tick</changelogtext>
     <changelogtext>[i]Improved![/i] Backup and restore show progress and elapsed time</changelogtext>
+    <changelogtext>[i]Improved![/i] Backup and restore check that all attachments were copied</changelogtext>
   </changelogversion>
 
   <changelogversion

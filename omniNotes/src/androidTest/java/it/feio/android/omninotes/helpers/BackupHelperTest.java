@@ -36,6 +36,7 @@ import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
 import it.feio.android.omninotes.utils.Constants;
 import it.feio.android.omninotes.utils.Security;
 import it.feio.android.omninotes.utils.StorageHelper;
+import it.feio.android.omninotes.utils.TextHelper;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -222,10 +223,94 @@ public class BackupHelperTest extends BaseAndroidTestCase {
   public void importAttachments() {
     Attachment attachment = createTestAttachmentBackup();
 
-    boolean result = BackupHelper.importAttachments(backupDir, null);
+    var result = BackupHelper.importAttachments(backupDir, null);
 
-    assertTrue(result);
+    assertEquals(1, result.getExpected());
+    assertEquals(1, result.getActual());
     assertTrue(new File(attachment.getUri().getPath()).exists());
+  }
+
+  @Test
+  public void exportAttachments_missingSourceFileIsNotCountedAsExported() {
+    Note note = createTestNote("test title", "test content", 1);
+    File source = new File(note.getAttachmentsList().get(0).getUri().getPath());
+    assertTrue(source.delete());
+    List<String> messages = new ArrayList<>();
+    NotificationsHelper notificationsHelper = new NotificationsHelper(testContext) {
+      @Override
+      public void updateMessage(String message) {
+        messages.add(message);
+      }
+    };
+
+    var count = BackupHelper.exportAttachments(backupDir, notificationsHelper);
+
+    assertEquals(1, count.getExpected());
+    assertEquals(0, count.getActual());
+    assertTrue(BackupProcessHelper.isAttachmentsCountMismatch(count.getExpected(),
+        count.getActual()));
+    String expectedMessage = TextHelper.capitalize(testContext.getString(R.string.attachment))
+        + " 0/1 (1 " + testContext.getString(R.string.failed) + ")";
+    assertEquals(expectedMessage, messages.get(0));
+    assertEquals("Attachments 0/1: check the log",
+        BackupProcessHelper.formatAttachmentsSummary(count.getExpected(), count.getActual(),
+            testContext.getString(R.string.backup_attachments_summary),
+            testContext.getString(R.string.backup_attachments_summary_warning)));
+  }
+
+  @Test
+  public void importAttachments_missingBackupFileReportsMismatch() {
+    Attachment missingAttachment = new Attachment(
+        Uri.fromFile(new File(StorageHelper.getAttachmentDir(), "missingAttachment")),
+        Constants.MIME_TYPE_FILES);
+    dbHelper.updateAttachment(missingAttachment);
+
+    var count = BackupHelper.importAttachments(backupDir, null);
+
+    assertEquals(1, count.getExpected());
+    assertEquals(0, count.getActual());
+    assertTrue(BackupProcessHelper.isAttachmentsCountMismatch(count.getExpected(),
+        count.getActual()));
+    assertEquals("Attachments 0/1: check the log",
+        BackupProcessHelper.formatAttachmentsSummary(count.getExpected(), count.getActual(),
+            testContext.getString(R.string.backup_attachments_summary),
+            testContext.getString(R.string.backup_attachments_summary_warning)));
+  }
+
+  @Test
+  public void importAttachments_missingAttachmentsFolderReportsMismatch() throws IOException {
+    createTestNote("test title", "test content", 1);
+    var emptyBackupDir = DocumentFileCompat.Companion.fromFile(testContext,
+        Files.createTempDirectory("emptyBackupDir").toFile());
+
+    var count = BackupHelper.importAttachments(emptyBackupDir, null);
+
+    assertEquals(1, count.getExpected());
+    assertEquals(0, count.getActual());
+    assertTrue(BackupProcessHelper.isAttachmentsCountMismatch(count.getExpected(),
+        count.getActual()));
+  }
+
+  @Test
+  public void importAttachments_copyFailureIsNotCountedAsImported() {
+    Attachment attachment = createTestAttachmentBackup();
+    File destination = new File(StorageHelper.getAttachmentDir(),
+        attachment.getUri().getLastPathSegment());
+    if (destination.exists()) {
+      assertTrue(destination.delete());
+    }
+    assertTrue(destination.mkdir());
+
+    try {
+      var count = BackupHelper.importAttachments(backupDir, null);
+
+      assertEquals(1, count.getExpected());
+      assertEquals(0, count.getActual());
+      assertTrue(BackupProcessHelper.isAttachmentsCountMismatch(count.getExpected(),
+          count.getActual()));
+    } finally {
+      assertTrue(destination.delete());
+    }
   }
 
   @Test

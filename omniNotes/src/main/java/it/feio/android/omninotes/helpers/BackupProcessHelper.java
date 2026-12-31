@@ -43,4 +43,33 @@ public final class BackupProcessHelper {
     long totalSeconds = TimeUnit.MILLISECONDS.toSeconds(elapsedMillis);
     return new long[]{totalSeconds / 60, totalSeconds % 60};
   }
+
+  public static boolean isAttachmentsCountMismatch(int expected, int actual) {
+    return expected != actual;
+  }
+
+  public static String formatAttachmentsSummary(int expected, int actual,
+      String summaryFormat, String mismatchFormat) {
+    String format = isAttachmentsCountMismatch(expected, actual) ? mismatchFormat : summaryFormat;
+    return String.format(format, actual, expected);
+  }
+
+  public static final class AttachmentsCount {
+
+    private final int expected;
+    private final int actual;
+
+    public AttachmentsCount(int expected, int actual) {
+      this.expected = expected;
+      this.actual = actual;
+    }
+
+    public int getExpected() {
+      return expected;
+    }
+
+    public int getActual() {
+      return actual;
+    }
+  }
 }
