@@ -19,10 +19,10 @@
   <changelogversion
     changeDate="Dec 7, 2026"
     versionName="6.6.0">
-    <changelogtext>[b]New![/b] New widget showing a full note, with checklists you can tick</changelogtext>
     <changelogtext>[b]New![/b] Mark notes as favorites to quickly find them from the navigation menu</changelogtext>
     <changelogtext>[i]Improved![/i] Backup and restore show progress and elapsed time</changelogtext>
     <changelogtext>[i]Improved![/i] Backup and restore check that all attachments were copied</changelogtext>
+    <changelogtext>[i]Improved![/i] Pushbullet support removed, as the service is no longer maintained</changelogtext>
   </changelogversion>
 
   <changelogversion

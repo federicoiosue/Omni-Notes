@@ -70,7 +70,6 @@
     <string name="location">Ubicació</string>
     <string name="location_set_high_accuracy">Configureu el mode d\'ubicació acurada per continuar</string>
     <string name="timestamp">Marca de temps</string>
-    <string name="pushbullet">Notificació Push</string>
     <string name="remove_location">Voleu treure la ubicació?</string>
     <string name="remove_reminder">Voleu treure el recordatori?</string>
     <string name="add_reminder">Afegeix un recordatori</string>

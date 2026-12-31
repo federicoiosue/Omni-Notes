@@ -70,7 +70,6 @@
     <string name="location">位置</string>
     <string name="location_set_high_accuracy">请设置位置模式为高精度以继续</string>
     <string name="timestamp">时间戳</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">删除位置？</string>
     <string name="remove_reminder">删除提醒？</string>
     <string name="add_reminder">添加提醒</string>

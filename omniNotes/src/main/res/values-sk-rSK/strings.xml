@@ -69,7 +69,6 @@
     <string name="location">Poloha</string>
     <string name="location_set_high_accuracy">Pre pokračovanie, nastavte lokalizačný mód na vyššiu presnosť</string>
     <string name="timestamp">Časová pečiatka</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Odstrániť polohu?</string>
     <string name="remove_reminder">Odstrániť pripomienku?</string>
     <string name="add_reminder">Pridať pripomienku</string>

@@ -70,7 +70,6 @@
     <string name="location">Standort</string>
     <string name="location_set_high_accuracy">Bitte setzen Sie den Standortmodus auf hohe Genauigkeit, um fortzufahren</string>
     <string name="timestamp">Zeitstempel</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Standort entfernen?</string>
     <string name="remove_reminder">Erinnerung entfernen?</string>
     <string name="add_reminder">Erinnerung hinzufügen</string>

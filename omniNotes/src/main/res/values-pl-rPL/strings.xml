@@ -70,7 +70,6 @@
     <string name="location">Lokalizacja</string>
     <string name="location_set_high_accuracy">Ustaw tryb lokalizacji na wysoką dokładność, aby kontynuować</string>
     <string name="timestamp">Znacznik czasu</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Usunąć lokalizację?</string>
     <string name="remove_reminder">Usunąć przypomnienie?</string>
     <string name="add_reminder">Dodaj przypomnienie</string>
