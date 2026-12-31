@@ -153,6 +153,11 @@
     <string name="grid_view">Sareta ikuspegia</string>
     <string name="add_shortcut">Gehitu lasterbidea</string>
     <string name="shortcut_added">Lasterbidea gehitu da hasiera pantailan</string>
+    <string name="favorites">Gogokoak</string>
+    <string name="add_favorite">Gehitu gogokoetara</string>
+    <string name="remove_favorite">Kendu gogokoetatik</string>
+    <string name="favorite_added">Gogokoetara gehitu da</string>
+    <string name="favorite_removed">Gogokoetatik kendu da</string>
     <string name="shortcut_note_deleted">Lasterbideak ezabatutako ohar batera darama</string>
     <string name="widget_simple_description">Trepeta sinplea botoiekin</string>
     <string name="widget_list_description">Korritu daiteken zerrenda eta botoiak dituen trepeta</string>

@@ -44,6 +44,8 @@ public class Note extends BaseNote implements Parcelable {
   };
   // Not saved in DB
   private boolean passwordChecked = false;
+  // Saved in DB through full-row writes and targeted updates
+  private boolean favorite = false;
 
 
   public Note() {
@@ -66,6 +68,7 @@ public class Note extends BaseNote implements Parcelable {
   public Note(Note note) {
     super(note);
     setPasswordChecked(note.isPasswordChecked());
+    setFavorite(note.isFavorite());
   }
 
 
@@ -86,6 +89,7 @@ public class Note extends BaseNote implements Parcelable {
     setLocked(in.readInt());
     setChecklist(in.readInt());
     in.readList(getAttachmentsList(), Attachment.class.getClassLoader());
+    setFavorite(in.readInt() == 1);
   }
 
   public List<Attachment> getAttachmentsList() {
@@ -132,6 +136,20 @@ public class Note extends BaseNote implements Parcelable {
 
   public void setPasswordChecked(boolean passwordChecked) {
     this.passwordChecked = passwordChecked;
+  }
+
+  public boolean isFavorite() {
+    return favorite;
+  }
+
+  public void setFavorite(boolean favorite) {
+    this.favorite = favorite;
+  }
+
+  @Override
+  public boolean isChanged(BaseNote other) {
+    return super.isChanged(other)
+        || (other instanceof Note && favorite != ((Note) other).isFavorite());
   }
 
   @Override
@@ -183,6 +201,7 @@ public class Note extends BaseNote implements Parcelable {
     parcel.writeInt(isLocked() ? 1 : 0);
     parcel.writeInt(isChecklist() ? 1 : 0);
     parcel.writeList(getAttachmentsList());
+    parcel.writeInt(isFavorite() ? 1 : 0);
   }
 
 }

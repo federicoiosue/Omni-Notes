@@ -22,6 +22,7 @@
         <item>Herinneringen</item>
         <item>Prullenbak</item>
         <item>Ongecategoriseerd</item>
+        <item>@string/favorites</item>
     </string-array>
     <string-array name="sortable_columns_human_readable">
         <item>Titel</item>

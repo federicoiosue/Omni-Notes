@@ -124,6 +124,30 @@ public class NoteEditorPersistenceTest extends BaseAndroidTestCase {
   }
 
   @Test
+  public void mergedSaveRefreshesExternalFavoriteIntoEditorAndSnapshot() {
+    var original = createNote("favorite merge", "content");
+    var editor = new Note(original);
+    var editorSnapshot = new Note(original);
+    var external = dbHelper.getNote(original.get_id());
+    external.setFavorite(true);
+    dbHelper.updateNote(external, false);
+    editor.setTitle("edited title");
+
+    var saved = new SaveNoteTask(true, original, editorSnapshot).doInBackground(editor);
+
+    assertNotNull(saved);
+    assertTrue(saved.isFavorite());
+    assertTrue(editor.isFavorite());
+    assertTrue(editorSnapshot.isFavorite());
+
+    var followUp = new SaveNoteTask(true, saved, new Note(saved)).doInBackground(editor);
+
+    assertNotNull(followUp);
+    assertTrue(followUp.isFavorite());
+    assertTrue(dbHelper.getNote(original.get_id()).isFavorite());
+  }
+
+  @Test
   public void sequentialAutoSaveAndRevertRefreshesEditorSnapshots() {
     var original = createNote("A", "content");
     var editorSnapshot = new Note(original);

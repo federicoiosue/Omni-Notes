@@ -16,7 +16,8 @@ CREATE
 		address TEXT,
 		category_id INTEGER DEFAULT null,
 		locked INTEGER,  
-		checklist  INTEGER
+		checklist  INTEGER,
+		favorite INTEGER DEFAULT 0
 	);
 	
 
