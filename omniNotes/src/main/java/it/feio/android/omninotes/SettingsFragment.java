@@ -30,7 +30,6 @@ import static it.feio.android.omninotes.utils.ConstantsBase.PREF_SNOOZE_DEFAULT;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.reverse;
-import static java.util.stream.Collectors.toList;
 
 import android.Manifest.permission;
 import android.annotation.TargetApi;
@@ -65,6 +64,7 @@ import it.feio.android.omninotes.async.DataBackupIntentService;
 import it.feio.android.omninotes.exceptions.checked.ExternalStorageProviderException;
 import it.feio.android.omninotes.helpers.AppVersionHelper;
 import it.feio.android.omninotes.helpers.BackupHelper;
+import it.feio.android.omninotes.helpers.BackupProcessHelper;
 import it.feio.android.omninotes.helpers.ChangelogHelper;
 import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
@@ -562,10 +562,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
   private void importNotes(DocumentFileCompat documentFile) {
     String[] backupsArray;
     if (documentFile != null) {
-      backupsArray = documentFile.listFiles().stream().map(DocumentFileCompat::getName)
-          .collect(toList()).toArray(new String[0]);
+      backupsArray = BackupHelper.getBackupEntries(documentFile).toArray(new String[0]);
     } else {
-      backupsArray = StorageHelper.getOrCreateExternalStoragePublicDir().list();
+      backupsArray = BackupProcessHelper.filterBackupEntries(
+          StorageHelper.getOrCreateExternalStoragePublicDir().list());
     }
 
     if (ArrayUtils.isEmpty(backupsArray)) {
@@ -631,7 +631,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
   private void exportNotes() {
     View v = getActivity().getLayoutInflater().inflate(R.layout.dialog_backup_layout, null);
 
-    String[] backupsArray = StorageHelper.getOrCreateExternalStoragePublicDir().list();
+    String[] backupsArray = BackupProcessHelper.filterBackupEntries(
+        StorageHelper.getOrCreateExternalStoragePublicDir().list());
     final List<String> backups = ArrayUtils.isEmpty(backupsArray) ? emptyList() : asList(backupsArray);
 
     // Sets default export file name

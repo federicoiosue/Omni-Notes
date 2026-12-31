@@ -26,17 +26,21 @@ import android.net.Uri;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.lazygeniouz.dfc.file.DocumentFileCompat;
 import com.pixplicity.easyprefs.library.Prefs;
-import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
+import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.exceptions.BackupException;
 import it.feio.android.omninotes.exceptions.checked.BackupAttachmentException;
+import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Attachment;
 import it.feio.android.omninotes.models.Note;
+import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
 import it.feio.android.omninotes.utils.Constants;
 import it.feio.android.omninotes.utils.Security;
 import it.feio.android.omninotes.utils.StorageHelper;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -104,6 +108,37 @@ public class BackupHelperTest extends BaseAndroidTestCase {
     assertTrue(backupDir.exists());
     assertTrue(backupDir.findFile(".nomedia").exists());
     assertEquals(4, backupDir.listFiles().size());
+  }
+
+  @Test
+  public void exportNotes_notifiesNoteProgress() {
+    List<String> messages = new ArrayList<>();
+    NotificationsHelper notificationsHelper = new NotificationsHelper(testContext) {
+      @Override
+      public void updateMessage(String message) {
+        messages.add(message);
+      }
+    };
+    createTestNote("Note1", "content1", 0, 1000L);
+    createTestNote("Note2", "content2", 0, 2000L);
+
+    BackupHelper.exportNotes(backupDir, notificationsHelper);
+
+    assertEquals(2, messages.size());
+    assertEquals(testContext.getString(R.string.backup_note_progress, 1, 2), messages.get(0));
+    assertEquals(testContext.getString(R.string.backup_note_progress, 2, 2), messages.get(1));
+  }
+
+  @Test
+  public void getBackupEntries_excludesLogsFolder() {
+    String backupName = "backup";
+    backupDir.createDirectory("logs");
+    backupDir.createDirectory(backupName);
+
+    var entries = BackupHelper.getBackupEntries(backupDir);
+
+    assertTrue(entries.contains(backupName));
+    assertFalse(entries.contains("logs"));
   }
 
   @Test
