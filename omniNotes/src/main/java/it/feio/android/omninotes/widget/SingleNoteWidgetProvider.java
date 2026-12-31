@@ -18,8 +18,11 @@
 package it.feio.android.omninotes.widget;
 
 import static android.app.PendingIntent.FLAG_UPDATE_CURRENT;
+import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static it.feio.android.omninotes.helpers.IntentHelper.immutablePendingIntentFlag;
 import static it.feio.android.omninotes.helpers.IntentHelper.mutablePendingIntentFlag;
+import static it.feio.android.omninotes.utils.ConstantsBase.ACTION_WIDGET;
+import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_KEY;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_WIDGET_NOTE_PREFIX;
 
 import android.app.PendingIntent;
@@ -32,6 +35,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 import com.pixplicity.easyprefs.library.Prefs;
+import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.models.Note;
@@ -69,7 +73,7 @@ public class SingleNoteWidgetProvider extends AppWidgetProvider {
     Long noteId = getConfiguredNoteId(context, appWidgetId);
     Note note = noteId != null ? DbHelper.getInstance().getNote(noteId) : null;
 
-    renderNoteState(context, views, noteId, note);
+    renderNoteState(context, views, noteId, note, appWidgetId);
     if (noteId == null) {
       setConfigurationAction(context, views, appWidgetId);
     } else {
@@ -86,7 +90,7 @@ public class SingleNoteWidgetProvider extends AppWidgetProvider {
       RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_single_note);
       Long noteId = getConfiguredNoteId(context, appWidgetId);
       Note note = noteId != null ? DbHelper.getInstance().getNote(noteId) : null;
-      renderNoteState(context, views, noteId, note);
+      renderNoteState(context, views, noteId, note, appWidgetId);
       if (noteId == null) {
         setConfigurationAction(context, views, appWidgetId);
       }
@@ -106,7 +110,8 @@ public class SingleNoteWidgetProvider extends AppWidgetProvider {
     }
   }
 
-  private static void renderNoteState(Context context, RemoteViews views, Long noteId, Note note) {
+  static void renderNoteState(Context context, RemoteViews views, Long noteId, Note note,
+      int appWidgetId) {
     if (noteId == null) {
       showStatus(context, views, R.string.widget_single_note_configure);
     } else if (note == null || Boolean.TRUE.equals(note.isTrashed())) {
@@ -119,10 +124,24 @@ public class SingleNoteWidgetProvider extends AppWidgetProvider {
           TextHelper.getDateText(context, note, Navigation.getNavigation()));
       views.setViewVisibility(R.id.single_note_list, View.VISIBLE);
       views.setViewVisibility(R.id.single_note_status, View.GONE);
+      setTitleAction(context, views, appWidgetId, noteId);
     }
   }
 
+  private static void setTitleAction(Context context, RemoteViews views, int appWidgetId,
+      long noteId) {
+    Intent intent = new Intent(context, MainActivity.class);
+    intent.setAction(ACTION_WIDGET);
+    intent.putExtra(INTENT_KEY, noteId);
+    intent.addFlags(FLAG_ACTIVITY_NEW_TASK);
+    intent.setData(Uri.parse("single_note_widget://title/" + appWidgetId));
+    PendingIntent pendingIntent = PendingIntent.getActivity(context, appWidgetId, intent,
+        immutablePendingIntentFlag(FLAG_UPDATE_CURRENT));
+    views.setOnClickPendingIntent(R.id.single_note_title, pendingIntent);
+  }
+
   private static void showStatus(Context context, RemoteViews views, int messageRes) {
+    views.setOnClickPendingIntent(R.id.single_note_title, null);
     views.setTextViewText(R.id.single_note_title, "");
     views.setTextViewText(R.id.single_note_date, "");
     views.setTextViewText(R.id.single_note_status, context.getString(messageRes));
