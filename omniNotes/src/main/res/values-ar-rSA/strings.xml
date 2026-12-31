@@ -70,7 +70,6 @@
     <string name="location">موقع</string>
     <string name="location_set_high_accuracy">الرجاء تعيين وضع الموقع إلى درجة عالية من الدقة للمتابعة</string>
     <string name="timestamp">الطابع الزمني</string>
-    <string name="pushbullet">بوشبوليت</string>
     <string name="remove_location">إزالة الموقع؟</string>
     <string name="remove_reminder">إزالة تذكير؟</string>
     <string name="add_reminder">إضافة تذكير</string>

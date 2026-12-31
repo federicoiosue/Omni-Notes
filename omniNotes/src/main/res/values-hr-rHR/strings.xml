@@ -65,7 +65,6 @@
     <string name="delete_all_attachments">Obrisati sve privitke?</string>
     <string name="gallery">Galerija</string>
     <string name="location">Lokacija</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Ukloni lokaciju?</string>
     <string name="remove_reminder">Ukloni podsjetnik?</string>
     <string name="add_reminder">Dodaj podsjetnik</string>

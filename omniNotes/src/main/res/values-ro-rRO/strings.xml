@@ -70,7 +70,6 @@
     <string name="location">Locație</string>
     <string name="location_set_high_accuracy">Vă rugăm să setați modul de localizare la precizie ridicată pentru a continua</string>
     <string name="timestamp">Marcaj de timp</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Șterge locația?</string>
     <string name="remove_reminder">Șterge mementoul?</string>
     <string name="add_reminder">Adaugă memento</string>

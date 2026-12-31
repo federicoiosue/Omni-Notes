@@ -70,7 +70,6 @@
     <string name="location">Sijainti</string>
     <string name="location_set_high_accuracy">Jatka määrittämällä sijaintitila korkeaan tarkkuuteen</string>
     <string name="timestamp">Aikaleima</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Poistetaanko sijainti?</string>
     <string name="remove_reminder">Poistetaanko muistutus?</string>
     <string name="add_reminder">Lisää muistutus</string>

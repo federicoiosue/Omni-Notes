@@ -67,7 +67,6 @@
     <string name="gallery">圖庫</string>
     <string name="location">位置</string>
     <string name="timestamp">時間標記</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">刪除位置？</string>
     <string name="remove_reminder">刪除提醒？</string>
     <string name="add_reminder">新增提醒</string>

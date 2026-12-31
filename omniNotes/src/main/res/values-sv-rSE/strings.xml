@@ -70,7 +70,6 @@
     <string name="location">Plats</string>
     <string name="location_set_high_accuracy">Ställ in läge med hög noggrannhet för att fortsätta</string>
     <string name="timestamp">Tidsstämpel</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Ta bort plats?</string>
     <string name="remove_reminder">Ta bort påminnelse?</string>
     <string name="add_reminder">Lägg till påminnelse</string>

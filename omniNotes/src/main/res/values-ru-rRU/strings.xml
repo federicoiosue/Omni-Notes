@@ -70,7 +70,6 @@
     <string name="location">Размещение</string>
     <string name="location_set_high_accuracy">Пожалуйста, установите в режим геолокации высокую точность, чтобы продолжить</string>
     <string name="timestamp">Временная метка</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Удалить размещение?</string>
     <string name="remove_reminder">Удалить напоминание?</string>
     <string name="add_reminder">Добавить напоминание</string>

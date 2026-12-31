@@ -71,7 +71,6 @@
     <string name="location">Lugar/País</string>
     <string name="location_set_high_accuracy">Por favor, establece el modo Ubicación a alta precisión para continuar</string>
     <string name="timestamp">Timestamp</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">¿Eliminar ubicación?</string>
     <string name="remove_reminder">¿Eliminar recordatorio?</string>
     <string name="add_reminder">Añadir recordatorio</string>

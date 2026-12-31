@@ -69,7 +69,6 @@
     <string name="location">Локација</string>
     <string name="location_set_high_accuracy">За наставак, поставите режим локације на високу прецизност</string>
     <string name="timestamp">Временски жиг</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Уклонити локацију?</string>
     <string name="remove_reminder">Уклонити подсетник?</string>
     <string name="add_reminder">Додај подсетник</string>

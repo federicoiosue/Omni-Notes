@@ -69,7 +69,6 @@
     <string name="gallery">Galéria</string>
     <string name="location">Helyszín</string>
     <string name="timestamp">Időbélyeg</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Eltávolítja a helyszínt?</string>
     <string name="remove_reminder">Eltávolítja az emlékeztetőt?</string>
     <string name="add_reminder">Emlékeztető hozzáadása</string>

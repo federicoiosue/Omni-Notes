@@ -70,7 +70,6 @@
     <string name="location">場所</string>
     <string name="location_set_high_accuracy">続行するには位置情報モードを高精度に設定してください</string>
     <string name="timestamp">タイムスタンプ</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">場所を削除しますか?</string>
     <string name="remove_reminder">アラームを削除しますか?</string>
     <string name="add_reminder">アラームを追加</string>

@@ -70,7 +70,6 @@
     <string name="location">Розташування</string>
     <string name="location_set_high_accuracy">Для продовження увімкніть високу точність геопозиції</string>
     <string name="timestamp">Відмітка часу</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Видалити розташування?</string>
     <string name="remove_reminder">Видалити нагадування?</string>
     <string name="add_reminder">Додати нагадування</string>
