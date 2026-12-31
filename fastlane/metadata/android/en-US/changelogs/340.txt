@@ -1,3 +1,4 @@
 6.6.0
 ★ New widget showing a full note, with checklists you can tick
+★ Mark notes as favorites to quickly find them from the navigation menu
 ☆ Backup and restore show progress and elapsed time
