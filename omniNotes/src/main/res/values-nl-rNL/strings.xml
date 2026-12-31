@@ -70,7 +70,6 @@
     <string name="location">Locatie</string>
     <string name="location_set_high_accuracy">Stel Locatiemode in op hoge nauwkeurigheid om door te gaan</string>
     <string name="timestamp">Tijdstempel</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Locatie verwijderen?</string>
     <string name="remove_reminder">Verwijder herinnering?</string>
     <string name="add_reminder">Herinnering toevoegen</string>

@@ -67,7 +67,6 @@
     <string name="gallery">Galerija</string>
     <string name="location">Lokacija</string>
     <string name="timestamp">Časovni žig</string>
-    <string name="pushbullet">Pushbullet (aplikacija)</string>
     <string name="remove_location">Odstranim lokacijo?</string>
     <string name="remove_reminder">Odstranim opomnik?</string>
     <string name="add_reminder">Dodaj opomnik</string>

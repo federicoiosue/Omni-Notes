@@ -65,7 +65,6 @@
     <string name="delete_all_attachments">Tüm ekler silinsin mi?</string>
     <string name="gallery">Galeri</string>
     <string name="location">Konum</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Konumu kaldır?</string>
     <string name="remove_reminder">Hatırlatma kaldırılsın mı?</string>
     <string name="add_reminder">Hatırlatma ekle</string>

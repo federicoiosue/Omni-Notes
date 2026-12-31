@@ -65,7 +65,6 @@
     <string name="delete_all_attachments">Dzēst visus pielikumus?</string>
     <string name="gallery">Galerija</string>
     <string name="location">Atrašanās vieta</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Noņemt atrašanās vietu?</string>
     <string name="remove_reminder">Noņemt atgādinājumu?</string>
     <string name="add_reminder">Pievienot atgādinājumu</string>

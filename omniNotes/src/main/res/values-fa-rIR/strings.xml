@@ -70,7 +70,6 @@
     <string name="location">مکان</string>
     <string name="location_set_high_accuracy">برای ادامه لطفا حالت موقعیت مکانی را روی دقت بالا تنظیم کنید</string>
     <string name="timestamp">برچسب زمان</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">مکان حذف شود؟</string>
     <string name="remove_reminder">یادآوری حذف شود؟</string>
     <string name="add_reminder">افزودن یادآوری</string>

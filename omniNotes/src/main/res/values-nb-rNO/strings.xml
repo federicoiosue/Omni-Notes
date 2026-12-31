@@ -70,7 +70,6 @@
     <string name="location">Posisjon</string>
     <string name="location_set_high_accuracy">Sett posisjonsmodus til høy nøyaktighet for å fortsette</string>
     <string name="timestamp">Tidsstempel</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Fjern plassering?</string>
     <string name="remove_reminder">Fjern påminnelse?</string>
     <string name="add_reminder">Legg til påminnelse</string>

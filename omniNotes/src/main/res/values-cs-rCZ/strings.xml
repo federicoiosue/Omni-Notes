@@ -70,7 +70,6 @@
     <string name="location">Poloha</string>
     <string name="location_set_high_accuracy">Chcete-li pokračovat, nastavte režim určování polohy na vysokou přesnost</string>
     <string name="timestamp">Časové razítko</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Odstranit informace o poloze?</string>
     <string name="remove_reminder">Odstranit připomenutí?</string>
     <string name="add_reminder">Přidat připomenutí</string>

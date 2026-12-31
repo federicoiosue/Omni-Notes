@@ -70,7 +70,6 @@
     <string name="location">Posizione</string>
     <string name="location_set_high_accuracy">Per favore imposta la modalità Posizione ad alta precisione per continuare</string>
     <string name="timestamp">Data e ora</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Rimuovere la posizione?</string>
     <string name="remove_reminder">Rimuovere il promemoria?</string>
     <string name="add_reminder">Aggiungi un promemoria</string>

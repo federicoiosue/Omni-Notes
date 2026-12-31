@@ -70,7 +70,6 @@
     <string name="location">Τοποθεσία</string>
     <string name="location_set_high_accuracy">Ορίστε τη λειτουργία τοποθεσίας σε υψηλή ακρίβεια για να συνεχίσετε</string>
     <string name="timestamp">Χρονοσήμανση</string>
-    <string name="pushbullet">Pushbullet</string>
     <string name="remove_location">Αφαίρεση τοποθεσίας;</string>
     <string name="remove_reminder">Αφαίρεση υπενθύμισης;</string>
     <string name="add_reminder">Προσθήκη υπενθύμισης</string>
