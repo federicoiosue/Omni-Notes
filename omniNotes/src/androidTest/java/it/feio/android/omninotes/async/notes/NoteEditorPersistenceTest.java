@@ -136,6 +136,7 @@ public class NoteEditorPersistenceTest extends BaseAndroidTestCase {
     assertEquals("B", editorSnapshot.getTitle());
     assertEquals(saved.getLastModification(), editor.getLastModification());
     assertEquals(saved.getLastModification(), editorSnapshot.getLastModification());
+    original = new Note(saved);
 
     editor.setTitle("A");
     assertTrue("saveNotNeeded would skip the second save", editor.isChanged(editorSnapshot));

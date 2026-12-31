@@ -53,7 +53,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.experimental.UtilityClass;
@@ -65,10 +64,26 @@ import org.bitbucket.cowwoc.diffmatchpatch.DiffMatchPatch;
 public final class BackupHelper {
 
   public static void exportNotes(DocumentFileCompat backupDir) {
+    exportNotes(backupDir, null);
+  }
+
+  public static void exportNotes(DocumentFileCompat backupDir,
+      NotificationsHelper notificationsHelper) {
     backupDir.createFile("", ".nomedia");
-    for (Note note : DbHelper.getInstance(true).getAllNotes(false)) {
+    List<Note> notes = DbHelper.getInstance(true).getAllNotes(false);
+    int total = notes.size();
+    int current = 0;
+    for (Note note : notes) {
       exportNote(backupDir, note);
+      notifyNoteBackup(notificationsHelper, ++current, total);
     }
+  }
+
+  public static List<String> getBackupEntries(DocumentFileCompat backupDir) {
+    return backupDir.listFiles().stream()
+        .map(DocumentFileCompat::getName)
+        .filter(BackupProcessHelper::isVisibleBackupEntry)
+        .collect(toList());
   }
 
   public static void exportNote(DocumentFileCompat backupDir, Note note) {
@@ -128,6 +143,15 @@ public final class BackupHelper {
     return result;
   }
 
+  private static void notifyNoteBackup(NotificationsHelper notificationsHelper, int current,
+      int total) {
+    if (notificationsHelper != null) {
+      String notificationMessage = getAppContext().getString(
+          R.string.backup_note_progress, current, total);
+      notificationsHelper.updateMessage(notificationMessage);
+    }
+  }
+
   private static void notifyAttachmentBackup(NotificationsHelper notificationsHelper,
       List<Attachment> list, int exported, String failedString) {
     if (notificationsHelper != null) {
@@ -151,12 +175,22 @@ public final class BackupHelper {
     }
   }
 
-  private static List<Note> importNotes(DocumentFileCompat backupDir) {
-    return backupDir.listFiles().stream()
+  private static List<Note> importNotes(DocumentFileCompat backupDir,
+      NotificationsHelper notificationsHelper) {
+    List<DocumentFileCompat> noteFiles = backupDir.listFiles().stream()
         .filter(f -> f.getName().matches("\\d{13}.json"))
-        .map(BackupHelper::importNote)
-        .filter(Objects::nonNull)
         .collect(toList());
+    List<Note> notes = new ArrayList<>();
+    int total = noteFiles.size();
+    int current = 0;
+    for (DocumentFileCompat noteFile : noteFiles) {
+      Note note = importNote(noteFile);
+      if (note != null) {
+        notes.add(note);
+      }
+      notifyNoteBackup(notificationsHelper, ++current, total);
+    }
+    return notes;
   }
 
   /**
@@ -167,8 +201,13 @@ public final class BackupHelper {
    * reminder would be left unscheduled.
    */
   public static void restoreNotes(DocumentFileCompat backupDir) {
+    restoreNotes(backupDir, null);
+  }
+
+  public static void restoreNotes(DocumentFileCompat backupDir,
+      NotificationsHelper notificationsHelper) {
     ReminderHelper.cancelAllReminders(getAppContext());
-    importNotes(backupDir);
+    importNotes(backupDir, notificationsHelper);
   }
 
   @Nullable
@@ -271,7 +310,7 @@ public final class BackupHelper {
   /**
    * Import database from backup folder. Used ONLY to restore legacy backup
    *
-   * @deprecated {@link BackupHelper#importNotes(DocumentFileCompat)}
+   * @deprecated {@link BackupHelper#restoreNotes(DocumentFileCompat)}
    */
   @Deprecated(forRemoval = true)
   public static void importDB(Context context, File backupDir) throws IOException {

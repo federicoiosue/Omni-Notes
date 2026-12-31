@@ -29,12 +29,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build.VERSION_CODES;
+import android.os.SystemClock;
 import com.lazygeniouz.dfc.file.DocumentFileCompat;
 import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.exceptions.BackupException;
 import it.feio.android.omninotes.helpers.BackupHelper;
+import it.feio.android.omninotes.helpers.BackupProcessHelper;
 import it.feio.android.omninotes.helpers.DocumentFileHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.helpers.notifications.NotificationChannels.NotificationChannelNames;
@@ -81,15 +83,19 @@ public class DataBackupIntentService extends IntentService implements OnAttachin
   }
 
   private void exportData(Intent intent) {
+    long startTime = SystemClock.elapsedRealtime();
     String backupName = intent.getStringExtra(INTENT_BACKUP_NAME);
     var backupDir = DocumentFileCompat.Companion.fromTreeUri(getBaseContext(),
         Uri.parse(Prefs.getString(PREF_BACKUP_FOLDER_URI, null))).createDirectory(backupName);
 
-    BackupHelper.exportNotes(backupDir);
+    BackupHelper.exportNotes(backupDir, mNotificationsHelper);
     BackupHelper.exportAttachments(backupDir, mNotificationsHelper);
 
+    String duration = formatDuration(SystemClock.elapsedRealtime() - startTime);
+    LogDelegate.d("Data export completed in " + duration);
     var readableBackupFolder = BackupHelper.getBackupFolderPath() + "/" + backupName;
-    mNotificationsHelper.finish(getString(R.string.data_export_completed), readableBackupFolder);
+    mNotificationsHelper.finish(getString(R.string.data_export_completed),
+        withDuration(readableBackupFolder, duration));
   }
 
   @TargetApi(VERSION_CODES.O)
@@ -102,17 +108,20 @@ public class DataBackupIntentService extends IntentService implements OnAttachin
       throw new BackupException("Backup folder not found", new RuntimeException());
     }
 
+    long startTime = SystemClock.elapsedRealtime();
     try {
-      BackupHelper.restoreNotes(backupDir.get());
+      BackupHelper.restoreNotes(backupDir.get(), mNotificationsHelper);
       BackupHelper.importAttachments(backupDir.get(), mNotificationsHelper);
     } finally {
       rescheduleReminders();
     }
 
+    String duration = formatDuration(SystemClock.elapsedRealtime() - startTime);
+    LogDelegate.d("Data import completed in " + duration);
     mNotificationsHelper.cancel();
 
     createNotification(intent, this, getString(R.string.data_import_completed),
-        getString(R.string.click_to_refresh_application));
+        withDuration(getString(R.string.click_to_refresh_application), duration));
 
     // Performs auto-backup filling after backup restore
 //        if (Prefs.getBoolean(Constants.PREF_ENABLE_AUTOBACKUP, false)) {
@@ -143,6 +152,18 @@ public class DataBackupIntentService extends IntentService implements OnAttachin
         mNotificationsHelper.finish(getString(R.string.data_deletion_error), backupName);
       }
     }
+  }
+
+  private String formatDuration(long elapsedMillis) {
+    long[] duration = BackupProcessHelper.splitDuration(elapsedMillis);
+    if (duration[0] == 0) {
+      return getString(R.string.backup_duration_seconds, duration[1]);
+    }
+    return getString(R.string.backup_duration_minutes_seconds, duration[0], duration[1]);
+  }
+
+  private String withDuration(String message, String duration) {
+    return message + " (" + getString(R.string.backup_completed_in, duration) + ")";
   }
 
   private void createNotification(Intent intent, Context context, String title, String message) {
