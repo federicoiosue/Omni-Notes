@@ -17,6 +17,7 @@
 
 package it.feio.android.omninotes.db;
 
+import static it.feio.android.omninotes.utils.ConstantsBase.DATABASE_NAME;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_FAVORITES_FIRST;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_NAVIGATION;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_SORTING_COLUMN;
@@ -25,8 +26,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
 import android.net.Uri;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.pixplicity.easyprefs.library.Prefs;
@@ -289,6 +292,83 @@ public class DbHelperFavoriteTest extends BaseAndroidTestCase {
         assertTrue(cursor.moveToFirst());
         assertEquals(0, cursor.getInt(0));
       }
+    }
+  }
+
+  @Test
+  public void upgradeFrom501To660RunsSqlBeforeUpgradeProcessors() {
+    dbHelper.getDatabase(true).close();
+    testContext.deleteDatabase(DATABASE_NAME);
+
+    LegacyDbHelper legacyDbHelper = new LegacyDbHelper(testContext);
+    legacyDbHelper.getWritableDatabase();
+    legacyDbHelper.close();
+
+    dbHelper = DbHelper.getInstance(true);
+    SQLiteDatabase upgradedDb = dbHelper.getDatabase(true);
+
+    assertTrue(hasColumn(upgradedDb, DbHelper.KEY_FAVORITE));
+    Note upgradedNote = dbHelper.getNote(1L);
+    assertNotNull(upgradedNote);
+    assertEquals("legacy note", upgradedNote.getTitle());
+    assertFalse(upgradedNote.isFavorite());
+  }
+
+  private boolean hasColumn(SQLiteDatabase db, String columnName) {
+    try (Cursor cursor = db.rawQuery("PRAGMA table_info(" + DbHelper.TABLE_NOTES + ")", null)) {
+      int nameIndex = cursor.getColumnIndex("name");
+      while (cursor.moveToNext()) {
+        if (columnName.equals(cursor.getString(nameIndex))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static class LegacyDbHelper extends SQLiteOpenHelper {
+
+    LegacyDbHelper(Context context) {
+      super(context, DATABASE_NAME, null, 501);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+      db.execSQL("CREATE TABLE notes ("
+          + "creation INTEGER PRIMARY KEY, "
+          + "last_modification INTEGER, "
+          + "title TEXT, "
+          + "content TEXT, "
+          + "archived INTEGER, "
+          + "trashed INTEGER, "
+          + "alarm INTEGER DEFAULT null, "
+          + "reminder_fired INTEGER, "
+          + "recurrence_rule TEXT, "
+          + "latitude REAL, "
+          + "longitude REAL, "
+          + "address TEXT, "
+          + "category_id INTEGER DEFAULT null, "
+          + "locked INTEGER, "
+          + "checklist INTEGER)");
+      db.execSQL("CREATE TABLE attachments ("
+          + "attachment_id INTEGER PRIMARY KEY AUTOINCREMENT, "
+          + "uri TEXT, "
+          + "name TEXT, "
+          + "size INTEGER, "
+          + "length INTEGER, "
+          + "mime_type TEXT, "
+          + "note_id INTEGER)");
+      db.execSQL("CREATE TABLE categories ("
+          + "category_id INTEGER PRIMARY KEY, "
+          + "name TEXT, "
+          + "description TEXT, "
+          + "color TEXT)");
+      db.execSQL("INSERT INTO notes (creation, last_modification, title, content) "
+          + "VALUES (1, 1, 'legacy note', 'legacy content')");
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
     }
   }
 

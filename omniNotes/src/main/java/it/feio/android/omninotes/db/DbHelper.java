@@ -202,8 +202,6 @@ public class DbHelper extends SQLiteOpenHelper {
     LogDelegate.i("Upgrading database version from " + oldVersion + " to " + newVersion);
 
     try {
-      UpgradeProcessor.process(oldVersion, newVersion);
-
       for (String sqlFile : AssetUtils.list(SQL_DIR, mContext.getAssets())) {
         if (sqlFile.startsWith(UPGRADE_QUERY_PREFIX)) {
           int fileVersion = Integer.parseInt(sqlFile.substring(UPGRADE_QUERY_PREFIX.length(),
@@ -213,6 +211,7 @@ public class DbHelper extends SQLiteOpenHelper {
           }
         }
       }
+      UpgradeProcessor.process(oldVersion, newVersion);
       LogDelegate.i("Database upgrade successful");
 
     } catch (IOException | InvocationTargetException | IllegalAccessException e) {
